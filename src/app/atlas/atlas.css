@@ -1,0 +1,256 @@
+.atlas {
+  display: flex;
+  height: calc(100dvh - var(--nav));
+  min-height: 440px;
+  background: #090c10;
+}
+.atlas:fullscreen {
+  height: 100dvh;
+}
+.chart {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: #070c13;
+}
+.host,
+.host iframe {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border: 0;
+}
+.tools,
+.notice,
+.coords,
+.credit {
+  position: absolute;
+  left: 18px;
+  top: 20px;
+}
+.tools {
+  display: grid;
+  gap: 5px;
+}
+.notice {
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  background: #11171ef0;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 14px;
+}
+.coords,
+.credit {
+  background: #090c10ad;
+  color: #c6d3e0;
+  font-size: 12px;
+  padding: 6px 9px;
+  border-radius: 4px;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.coords {
+  left: auto;
+  right: 18px;
+}
+.credit {
+  top: auto;
+  bottom: 12px;
+  pointer-events: auto;
+  max-width: 70%;
+}
+aside {
+  width: 345px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  padding: 30px 24px;
+  background: #10161d;
+}
+aside h2 {
+  font-size: 34px;
+  margin: 15px 0 5px;
+}
+.storylink {
+  font-size: 14px;
+  color: var(--blue);
+  width: fit-content;
+  min-height: 40px;
+}
+.slider {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding: 17px 0 3px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.slider span {
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+aside input {
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.slider input {
+  width: 100%;
+  height: 42px;
+}
+.layers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  font-size: 14px;
+}
+.layers label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 44px;
+}
+.layers input {
+  width: 16px;
+  height: 16px;
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 10px 0 23px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 26px;
+}
+.observation,
+.observation button,
+.observation a {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  text-align: left;
+  gap: 10px;
+}
+.observation {
+  border-bottom: 1px solid var(--line);
+}
+.observation button {
+  flex: 1;
+  min-height: 72px;
+}
+.observation a {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.observation [aria-pressed="true"] {
+  color: var(--blue);
+}
+.observation img {
+  border-radius: 5px;
+}
+.observation small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.sheet {
+  display: none;
+}
+aside .search {
+  margin: 14px 0;
+}
+@media (max-width: 850px) {
+  .atlas {
+    flex-direction: column;
+    position: relative;
+    min-height: 510px;
+  }
+  aside {
+    width: 100%;
+    padding: 0 5% 20px;
+    height: 191px;
+    border-top: 1px solid var(--line);
+  }
+  aside.expanded {
+    position: absolute;
+    bottom: 0;
+    height: 74%;
+    border-radius: 16px 16px 0 0;
+    z-index: 1;
+  }
+  .sheet {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    font-size: 13px;
+    color: var(--blue);
+    position: sticky;
+    top: 0;
+    background: #10161d;
+  }
+  aside:not(.expanded) .sheet svg {
+    transform: rotate(180deg);
+  }
+  aside .eyebrow {
+    display: none;
+  }
+  aside h2 {
+    font-size: 26px;
+    margin: 7px 0;
+    display: inline-block;
+  }
+  .storylink {
+    float: right;
+    font-size: 13px;
+    gap: 3px;
+  }
+  .slider {
+    margin: 4px 0 8px;
+    padding-top: 9px;
+    clear: both;
+  }
+  .tools {
+    left: 8px;
+    top: 8px;
+    gap: 2px;
+  }
+  .tools .icon {
+    width: 42px;
+    min-height: 42px;
+  }
+  .coords {
+    top: 8px;
+    right: 8px;
+    font-size: 10px;
+  }
+  .notice {
+    top: 42px;
+    left: 55%;
+    width: 68%;
+  }
+  .credit {
+    bottom: 4px;
+    left: 6px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .atlas {
+    flex-direction: row;
+    min-height: 320px;
+  }
+  aside,
+  aside.expanded {
+    position: static;
+    width: 285px;
+    height: 100%;
+    padding: 10px;
+  }
+  .sheet {
+    display: none;
+  }
+}

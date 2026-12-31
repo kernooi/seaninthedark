@@ -1,0 +1,34 @@
+import type { SkyPoint, Tan } from "../astronomy/tan";
+
+export type Overlay = { wcs: Tan; references: SkyPoint[] };
+export type Project = {
+  slug: string;
+  title: string;
+  tags: string;
+  aliases: string;
+  story: string;
+  alt: string;
+  image: string;
+  thumb: string;
+  date: string;
+  lens?: string;
+  overlay?: Overlay;
+  warning?: string;
+};
+export interface PublicRepository {
+  list(): Promise<Project[]>;
+  find(slug: string): Promise<Project | undefined>;
+}
+export const demo =
+  process.env.NODE_ENV !== "production" &&
+  process.env.CONTENT_MODE === "fixtures";
+export const projects: PublicRepository = {
+  async list() {
+    if (process.env.NODE_ENV !== "production" && demo)
+      return (await import("./fixtures")).list();
+    return [];
+  },
+  async find(slug) {
+    return (await this.list()).find((p) => p.slug === slug);
+  },
+};

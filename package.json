@@ -1,0 +1,54 @@
+{
+  "name": "personal-sky-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.11",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "demo": "cross-env CONTENT_MODE=fixtures next dev --hostname 127.0.0.1",
+    "lint": "eslint src tests playwright.config.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:e2e": "playwright test",
+    "test:live": "cross-env LIVE_SURVEY=1 playwright test --grep live",
+    "build": "cross-env RAYON_NUM_THREADS=2 next build",
+    "test:production": "cross-env NODE_ENV=production node scripts/check-production.mjs",
+    "start": "next start --hostname 127.0.0.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp",
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource-variable/newsreader": "6.0.3",
+    "aladin-lite": "3.9.5",
+    "lucide-react": "1.98.0",
+    "next": "16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/pngjs": "6.0.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cross-env": "10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.3",
+    "pngjs": "7.0.0",
+    "prettier": "3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

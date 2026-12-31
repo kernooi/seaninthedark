@@ -46,3 +46,8 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+/private/
+/playwright-report/
+/test-results/
+__pycache__/
