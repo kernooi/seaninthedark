@@ -1,4 +1,4 @@
-import {
+﻿import {
   contains,
   fit,
   geometry,
@@ -76,7 +76,7 @@ export async function mount(
   });
   const origin = live ? new URL(survey.url).origin : "";
   frame.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: ${origin}; img-src 'self' blob: data: ${origin}">
- <style>body{margin:0}#sky,svg#marks{position:absolute;inset:0;width:100%;height:100%}#marks{pointer-events:none;z-index:20}</style>
+ <style>html{color-scheme:dark;background:#070c13}body{margin:0}#sky,svg#marks{position:absolute;inset:0;width:100%;height:100%}#marks{pointer-events:none;z-index:20}</style>
  <div id="sky"></div><svg id="marks" fill="none"></svg>
  <script type="module">import A from "/engine/aladin.js";window.vendor=A;A.init.catch(()=>{});</script>`;
   host.append(frame);
@@ -138,11 +138,14 @@ export async function mount(
       observer.disconnect();
     });
   }
+  const portfolio = projects.some((p) => p.overlay?.image);
   const viewer = A.aladin("#sky", {
     survey: live ? survey.url : [],
-    target: "84.4 -3.3",
+    target: portfolio
+      ? [projects[0].overlay!.wcs.ra, projects[0].overlay!.wcs.dec].join(" ")
+      : "84.4 -3.3",
     fov: 35,
-    projection: "SIN",
+    projection: portfolio ? "STG" : "SIN",
     cooFrame: "ICRS",
     backgroundColor: "rgb(7, 12, 19)",
     log: false,
@@ -159,12 +162,27 @@ export async function mount(
     gridOptions: {
       enabled: false,
       showLabels: true,
-      color: "#8eacc9",
+      color: "#40546d",
       opacity: 0.45,
     },
   });
   viewer.setFoVRange(0.25, 170);
   const svg = doc.querySelector("#marks")!;
+  const stars = doc.createElement("canvas");
+  stars.style.cssText =
+    "position:absolute;inset:0;pointer-events:none;z-index:19";
+  const ctx = stars.getContext("2d");
+  let catalogue: [number, number, number][] = [];
+  if (portfolio && !live) {
+    svg.before(stars);
+    try {
+      const response = await fetch("/stars.json", { signal });
+      catalogue = (await response.json()).stars;
+    } catch {
+      signal.throwIfAborted();
+      events.photo("Local star chart unavailable.");
+    }
+  }
   const fields = projects.flatMap((p) =>
     p.overlay
       ? [{ ...p.overlay, ...geometry(p.overlay.wcs), slug: p.slug }]
@@ -193,6 +211,35 @@ export async function mount(
         for (const [key, value] of Object.entries(attrs))
           el.setAttribute(key, String(value));
         svg.append(el);
+        return el;
+      }
+      if (ctx && catalogue.length) {
+        stars.width = frame.clientWidth;
+        stars.height = frame.clientHeight;
+        ctx.fillStyle = "#f7f5ff";
+        for (const [ra, dec, mag] of catalogue) {
+          const pt = viewer.world2pix(ra, dec);
+          if (
+            !pt ||
+            pt[0] < 0 ||
+            pt[0] > stars.width ||
+            pt[1] < 0 ||
+            pt[1] > stars.height
+          )
+            continue;
+          if (alpha > 0 && fields.some((f) => contains(f.wcs, { ra, dec })))
+            continue;
+          ctx.globalAlpha = Math.min(1, 1.32 - mag * 0.16);
+          ctx.beginPath();
+          ctx.arc(
+            pt[0],
+            pt[1],
+            Math.max(0.7, 2.6 - mag * 0.34),
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
       }
       for (const field of fields) {
         const active = field.slug === selected;
@@ -201,7 +248,7 @@ export async function mount(
           if (points.every((p) => p && p.every(Number.isFinite)))
             shape("polygon", {
               points: points.map((p) => p!.join(",")).join(" "),
-              stroke: active ? "#b4dcff" : "#f4c498",
+              stroke: portfolio ? "#ffcf78" : active ? "#b4dcff" : "#f4c498",
               "stroke-width": 1.4,
               "stroke-dasharray": active ? "none" : "6 4",
             });
@@ -214,7 +261,7 @@ export async function mount(
               stroke: "#b4dcff",
             });
         }
-        if (refs && active)
+        if (refs && active && !portfolio)
           for (const p of field.references) {
             const xy = project(p);
             if (xy)
@@ -264,26 +311,105 @@ export async function mount(
     if (!Number.isFinite(p.ra)) return;
     events.pick(fields.filter((f) => contains(f.wcs, p)).map((f) => f.slug));
   });
+  let motion = 0;
+  function stop() {
+    win.cancelAnimationFrame(motion);
+  }
+  doc.addEventListener("wheel", stop, { passive: true });
+  doc.addEventListener("pointerdown", stop);
   function setView(v: View) {
+    stop();
+    move(v);
+  }
+  function move(v: View) {
     viewer.gotoRaDec(v.ra, v.dec);
     viewer.setFoV(v.fov);
   }
-  function fitField(p?: Project) {
-    setView(
-      p?.overlay
-        ? fit(p.overlay.wcs, frame.clientWidth / frame.clientHeight)
-        : home,
-    );
+  function fitField(p?: Project, animate = false) {
+    const aspect = frame.clientWidth / frame.clientHeight;
+    const target = p?.overlay ? fit(p.overlay.wcs, aspect, portfolio) : home;
+    if (
+      !portfolio ||
+      !animate ||
+      win.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return setView(target);
+    stop();
+    const [ra, dec] = viewer.getRaDec(),
+      [fov] = viewer.getFoV();
+    const delta = wrap(target.ra - ra + 180) - 180;
+    const separation = Math.hypot(delta, target.dec - dec);
+    const start = win.performance.now();
+    function travel(now: number) {
+      const t = Math.min(
+        1,
+        Math.max(0, (now - start) / (separation > 25 ? 1150 : 650)),
+      );
+      const u = t * t * (3 - 2 * t);
+      move({
+        ra: wrap(ra + delta * u),
+        dec: dec + (target.dec - dec) * u,
+        fov: Math.min(
+          170,
+          fov +
+            (target.fov - fov) * u +
+            4 * u * (1 - u) * Math.min(55, separation * 0.5),
+        ),
+      });
+      if (t < 1) motion = win.requestAnimationFrame(travel);
+    }
+    motion = win.requestAnimationFrame(travel);
   }
+
+  // Keep calibrated frames on the celestial sphere as the user pans between
+  // them. Alignment test fixtures still switch one at a time for comparison.
+  const layers = new Map<string, Layer>();
+  const failed = new Set<string>();
+  function loadPlate(p: Project) {
+    if (!p.overlay?.image) return;
+    const id = "plate-" + p.slug;
+    const layer = A.image(new URL(p.overlay.image, location.href).href, {
+      name: p.title,
+      imgFormat: "jpeg",
+      wcs: header(p.overlay.wcs),
+      opacity: Number.EPSILON,
+      successCallback: () =>
+        win.setTimeout(() => {
+          if (signal.aborted) return;
+          layers.set(p.slug, layer);
+          layer.setOpacity(alpha);
+          if (p.slug === selected) events.photo("ready");
+        }, 0),
+      errorCallback: () => {
+        if (signal.aborted) return;
+        failed.add(p.slug);
+        if (p.slug === selected) events.photo("Image unavailable.");
+      },
+    });
+    viewer.setOverlayImageLayer(layer, id);
+  }
+  if (portfolio) projects.forEach(loadPlate);
   function select(p?: Project) {
+    selected = p?.slug ?? "";
+    dirty = true;
+    if (portfolio) {
+      events.photo(
+        layers.has(selected)
+          ? "ready"
+          : failed.has(selected)
+            ? "Image unavailable."
+            : selected
+              ? "Loading image…"
+              : "",
+      );
+      return;
+    }
     const ticket = ++sequence;
     if (current) {
       current.setOpacity(0);
       viewer.removeImageLayer("photo-" + (ticket - 1));
       current = undefined;
     }
-    selected = p?.slug ?? "";
-    dirty = true;
     if (!p?.overlay) {
       events.photo("");
       return;
@@ -324,8 +450,10 @@ export async function mount(
     select,
     fit: fitField,
     setView,
-    zoom: (factor: number) =>
-      viewer.setFoV(Math.max(0.25, Math.min(170, viewer.getFoV()[0] * factor))),
+    zoom: (factor: number) => {
+      stop();
+      viewer.setFoV(Math.max(0.25, Math.min(170, viewer.getFoV()[0] * factor)));
+    },
     settings: (
       value: number,
       borders: boolean,
@@ -337,6 +465,7 @@ export async function mount(
       refs = markers;
       dirty = true;
       current?.setOpacity(alpha);
+      for (const layer of layers.values()) layer.setOpacity(alpha);
       viewer.setCooGrid({ enabled: grid });
     },
   };

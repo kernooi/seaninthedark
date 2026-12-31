@@ -1,6 +1,27 @@
 # Atlas implementation and verification
 
-## Runtime
+## Sky Gallery
+
+The main route is `/gallery/sky`. Legacy `/atlas` links retain their query parameters. All six public photographs are placed on the live DSS2 survey using Aladin Lite. The map uses a stereographic display. The photographic layers themselves use gnomonic (TAN) grids. The slider applies to all six layers. The survey is optional in the layers panel. The separate synthetic demo retains its original orthographic display and single-layer comparison behaviour.
+
+The source PNGs contained no embedded plate solutions. The six published WebPs were measured locally. Bright point sources were matched to the [HYG 4.1 catalogue](https://github.com/astronexus/HYG-Database/tree/main/hyg) using triangle shapes around the expected fields, followed by a robust fit of the tangent point, two-dimensional pixel scale and orientation, two radial coefficients and two tangential coefficients. Catalogue rows were split for the final refinement. Identification and the initial estimates used the same catalogue. The reference sample is not an independent survey.
+
+`scripts/plates.json` records those fits for the exact input byte hashes. Run `node scripts/prepare-sky.mjs` to regenerate the corrected map JPEGs and `src/lib/data/sky.json`. It applies the forward distortion model when sampling each output pixel from the input, keeps a centred rectangle inside the measured source, and converts the pixel transform to FITS orientation. It does not solve new photos. Source replacements require a new calibration. The sky route verifies the dimensions and SHA-256 of each JPEG before mapping it. No original files are served from the source directory.
+
+After resampling, catalogue stars from the held-out group were checked against local maxima in the JPEGs. These are summary statistics for detected matches within two pixels, excluding the outer ten pixels. The samples in `tests/fixtures/catalogue.json` are a spread of subpixel matches for regression tests, with catalogue coordinates adapted from HYG 4.1 by David Nash, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Residuals are measured in JPEG pixels.
+
+| Frame | Matches | Median | 90th percentile | Square degrees |
+| --- | ---: | ---: | ---: | ---: |
+| Rho Ophiuchi | 32 | 0.19 | 0.37 | 66.68 |
+| Orion Complex | 57 | 0.17 | 0.58 | 58.52 |
+| Andromeda Galaxy | 12 | 0.12 | 0.31 | 29.41 |
+| Lagoon & Trifid | 13 | 0.26 | 0.63 | 26.42 |
+| The Pleiades | 14 | 0.15 | 0.60 | 21.80 |
+| Rosette Nebula | 5 | 0.20 | 0.44 | 15.50 |
+
+Coverage uses the union of the displayed photographic footprints on the full sphere, regardless of zoom, layer visibility or survey availability. Straight TAN edges lie on great circles. The calculation clips each new polygon against earlier footprints, sums solid angles of the remaining triangles, and divides by 4π. These six frames are disjoint. Independent numerical integration of their gnomonic area elements gave 218.33 square degrees, about 0.53% of the sky. This is an estimate based on the calibrated, slightly trimmed frames.
+
+## Original fixture runtime
 
 The tested stack uses Next.js 16.5.3 (App Router), React 19.3.1, TypeScript 5.9.3, Tailwind 4.3.5, Sharp 0.35.6 and **Aladin Lite 3.9.5**. The [Aladin package](https://github.com/cds-astro/aladin-lite) supplies one ES module in `dist/aladin.js` including styles, worker code, WebAssembly and supporting assets. It has no bundled TypeScript declarations. The adapter types only describe the subset exercised here. Check the installed package again before changing versions.
 

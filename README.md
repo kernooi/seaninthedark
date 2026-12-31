@@ -1,21 +1,33 @@
-# Personal Sky Atlas
+# Sean in the Dark
 
-A local M0–M1 implementation of [the project brief](Astrophotography_Website_Codex_Brief.md). The home route opens the gallery for this review. All three development projects are **Synthetic alignment test** data. No account, API key, Python environment or external tile server is needed for the local demo.
+The default site shows six photographs, a searchable gallery and a [Sky Gallery](http://127.0.0.1:3000/gallery/sky) with calibrated photo overlays. The [original alignment experiment](docs/STATUS.md) runs separately with synthetic fixtures.
 
-## Open the review
+## Open the portfolio
 
 Use Node.js 24.22.3 with Corepack. Run these commands at the repository root in PowerShell or a POSIX shell. The repository selects pnpm 10.34.11.
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm demo
+corepack pnpm dev
 ```
+
+Open [the portfolio](http://127.0.0.1:3000/). Use the arrow keys, swipe or select a thumbnail. **Full view** opens the uncropped image. Zoom with the buttons, drag to pan and press Escape to return. Press `/` to search by object or catalogue number.
+
+Select **Gallery** for the regular gallery or open its dropdown and choose **Sky Gallery**. The map opens with live DSS2 from CDS. Choose a thumbnail to fly to its field. Lower **Photo opacity** to compare the photograph with the underlying survey. Open **Projects and layers** for search, outlines, the coordinate grid and the offline chart. Loading the live sky sends the requested region and the visitor’s network address to CDS. It does not send any photographs.
+
+The public WebP files in `public/photos` are separate from the source PNGs. Project text and image paths live in `src/lib/data/portfolio.ts`. The calibrated JPEGs in `public/sky` have their own [plate solutions](docs/ATLAS.md).
+
+The offline chart uses a subset of [HYG 4.1 by David Nash](https://github.com/astronexus/HYG-Database/tree/main/hyg) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The adapted data in `public/stars.json` uses the same licence. It retains stars through magnitude 5.8, excluding the Sun, with rounded J2000 right ascension and declination in degrees and visual magnitude. Object positions reference TheSkyLive entries for [Antares](https://theskylive.com/sky/stars/antares-alpha-scorpii-star), [M42](https://theskylive.com/sky/deepsky/messier-42-great-orion-nebula-object), [M31](https://theskylive.com/sky/deepsky/messier-31-andromeda-galaxy-object), [M8](https://theskylive.com/sky/deepsky/messier-8-lagoon-nebula-object) and [M45](https://theskylive.com/sky/deepsky/messier-45-pleiades-object). The Rosette label marks [NGC 2244](https://westchesterastronomers.org/wp-content/uploads/2023/01/February-2023.pdf#page=5).
+
+## Run the synthetic alignment demo
+
+Stop the portfolio server first. Run `corepack pnpm demo` to start fixture mode.
 
 Open [the gallery](http://127.0.0.1:3000/gallery). Choose **View project**, then **View on sky**. Check the teal rings against the bright stars. Pan, zoom, fade the image, then select **Orion Nebula** in Observations. On phones expand **Projects & layers**. Choose **View project** to read the matching story and **Gallery** to return. [Direct wide field](http://127.0.0.1:3000/atlas?project=orion-wide).
 
-The dark reference field works offline after installation. **Live DSS2** opts into requests for the public survey from CDS. Set opacity to zero to see the real sky. The generated stars deliberately have their own independent references.
+**Live DSS2** starts enabled in the demo too. Set opacity to zero to see the real sky. Turn off **Live DSS2** to use the dark reference field offline. The generated stars deliberately have their own independent references.
 
-`demo` sets `CONTENT_MODE=fixtures` for that local process. Alternatively copy `.env.example` to `.env.local` and use `corepack pnpm dev`. With no configuration the site is empty. The production build ignores fixture mode and displays an empty shell until the M2 repository exists.
+`demo` sets `CONTENT_MODE=fixtures` for that local process. Leave this variable unset to see the photographs in development. The production build always uses the portfolio.
 
 ## Checks
 
@@ -35,7 +47,7 @@ Playwright starts the demo or reuses one on port 3000. The live command alone re
 
 ## Troubleshooting
 
-- If the gallery is empty, stop the current server and use `corepack pnpm demo`. Check that another site is not occupying port 3000.
+- If you see simulated photos, check for `CONTENT_MODE=fixtures` in your environment and restart with `corepack pnpm dev`.
 - If the map reports missing WebGL 2, check browser hardware acceleration or try an updated desktop browser. The HTML project list and story links remain usable.
 - If DSS2 fails, turn off Live DSS2 to keep working locally. Retry when connected. An image error has a separate retry and keeps the outline.
 - A changed test JPEG must be regenerated with its solution. See [ATLAS.md](docs/ATLAS.md) for regeneration, vendor details, attribution and private file preparation.

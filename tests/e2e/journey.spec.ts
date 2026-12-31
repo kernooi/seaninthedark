@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 const dir = process.env.EVIDENCE ? "docs/evidence" : "test-results";
 const url = "/atlas?project=orion-wide";
+test.beforeEach(async ({ page }) => {
+  await page.route("https://alasky.cds.unistra.fr/**", (route) =>
+    route.abort(),
+  );
+});
 const ready = async (page: Page) => {
   await expect(page.locator(".chart")).toHaveAttribute("data-photo", "ready");
   await expect(
@@ -93,11 +98,13 @@ test("A06 missing WebGL retains HTML archive", async ({ page }) => {
   await expect(page.getByText("Simulated date")).toBeVisible();
 });
 test("A06 blocked survey retains local projection", async ({ page }) => {
-  await page.route("https://alasky.cds.unistra.fr/**", (r) => r.abort());
   await page.goto(url);
   await ready(page);
-  await page.getByLabel("Live DSS2").check();
+  const live = page.getByLabel("Live DSS2");
+  await expect(live).toBeChecked();
   await expect(page.getByText(/Survey tiles unavailable/)).toBeVisible();
+  await live.uncheck();
+  await expect(page.getByText(/Survey tiles unavailable/)).toHaveCount(0);
   await ready(page);
 });
 test("A06 missing image retains footprint and can retry", async ({ page }) => {
@@ -105,7 +112,7 @@ test("A06 missing image retains footprint and can retry", async ({ page }) => {
   await page.goto(url);
   await expect(page.getByText(/Image unavailable/)).toBeVisible();
   await expect(page.frameLocator("iframe").locator("polygon")).toHaveCount(2);
-  await page.unrouteAll();
+  await page.unroute("**/sample/orion-wide.jpg*");
   await page.getByText("Retry").click();
   await ready(page);
 });

@@ -1,12 +1,14 @@
-"use client";
+﻿"use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
   Plus,
   Minus,
-  Scan,
-  House,
+  Layers,
+  Orbit,
+  ArrowLeft,
+  ArrowRight,
   Search,
   ChevronDown,
   ArrowUpRight,
@@ -19,23 +21,29 @@ import type { Viewer } from "@/features/atlas/adapter";
 
 export default function Atlas({
   projects,
+  demo,
+  coverage,
   initial,
   suffix,
 }: {
   projects: Project[];
+  demo: boolean;
+  coverage: number;
   initial: string;
   suffix: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<Viewer | null>(null);
-  const [slug, setSlug] = useState(initial);
+  const fallback = demo ? "" : projects[0].slug;
+  const [slug, setSlug] = useState(initial || fallback);
   const selected = projects.find((p) => p.slug === slug);
+
   const [opacity, fade] = useState(100),
     [refs, mark] = useState(true),
     [grid, gridOn] = useState(false),
-    [edges, outline] = useState(true);
-  const [live, connect] = useState(false),
-    [tiles, setTiles] = useState(""),
+    [edges, outline] = useState(demo);
+  const [live, connect] = useState(true),
+    [tiles, setTiles] = useState("Connecting to DSS2…"),
     [retry, restart] = useState(0);
   const [status, report] = useState("Starting viewer…"),
     [photo, loading] = useState("");
@@ -67,11 +75,12 @@ export default function Atlas({
     if (sky) {
       sky.select(p);
       if (v) sky.setView(v);
-      else sky.fit(p);
+      else sky.fit(p, push);
     }
   }
   const sync = useEffectEvent(() => {
-    const slug = new URLSearchParams(location.search).get("project");
+    const slug =
+      new URLSearchParams(location.search).get("project") || fallback;
     select(
       projects.find((p) => p.slug === slug),
       false,
@@ -95,6 +104,20 @@ export default function Atlas({
     const node = host.current!;
     const controller = new AbortController();
     const signal = controller.signal;
+    // A pending camera URL update can supersede a route change while it loads.
+    const cancelCameraUpdate = () => clearTimeout(timer.current);
+    document.addEventListener("submit", cancelCameraUpdate, {
+      signal,
+      capture: true,
+    });
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof Element && event.target.closest("a[href]"))
+          cancelCameraUpdate();
+      },
+      { signal, capture: true },
+    );
     let started = false;
     function change(v: View) {
       if (signal.aborted) return;
@@ -130,6 +153,7 @@ export default function Atlas({
         const doc = node.querySelector("iframe")?.contentDocument;
         const preserve = () => {
           autoFit.current = false;
+          if (!demo) expand(false);
         };
         doc?.addEventListener("wheel", preserve, { signal });
         doc?.addEventListener("pointerdown", preserve, { signal });
@@ -158,7 +182,7 @@ export default function Atlas({
       clearTimeout(timer.current);
       window.removeEventListener("popstate", back);
     };
-  }, [live, retry, projects]);
+  }, [live, retry, projects, demo]);
   useEffect(() => {
     engine.current?.settings(opacity / 100, edges, refs, grid);
   }, [opacity, edges, refs, grid]);
@@ -169,6 +193,10 @@ export default function Atlas({
     connect(value);
     restart((x) => x + 1);
   }
+  function cycle(step: number) {
+    const i = projects.findIndex((p) => p.slug === slug);
+    select(projects[(i + projects.length + step) % projects.length]);
+  }
   const visible = projects.filter(
     (p) => matches(p, query) && (!choices.length || choices.includes(p.slug)),
   );
@@ -176,8 +204,18 @@ export default function Atlas({
     status || (photo !== "ready" && photo) || (tiles !== "ready" && tiles);
   return (
     <section
-      className="atlas"
+      className={demo ? "atlas" : "atlas sky-gallery"}
+      aria-label="Sky Gallery"
       onKeyDown={(e) => {
+        if (
+          !demo &&
+          !(e.target instanceof HTMLInputElement) &&
+          !e.altKey &&
+          (e.key === "ArrowRight" || e.key === "ArrowLeft")
+        ) {
+          e.preventDefault();
+          cycle(e.key === "ArrowRight" ? 1 : -1);
+        }
         if (e.key === "Escape") {
           choose([]);
           expand(false);
@@ -186,6 +224,32 @@ export default function Atlas({
     >
       <div className="chart" data-photo={photo} data-tiles={tiles}>
         <div className="host" ref={host} />
+        {!demo && (
+          <h1 className="map-label">
+            <Orbit />
+            Sky <em>Gallery</em>
+          </h1>
+        )}
+        {!demo && (
+          <div
+            className="coverage"
+            title={`${Math.round((coverage * 4 * Math.PI * (180 / Math.PI) ** 2) / 100).toLocaleString("en-US")} square degrees across ${projects.length} photographs, counting overlaps once`}
+          >
+            <svg aria-hidden="true" viewBox="0 0 40 40">
+              <circle cx="20" cy="20" r="17" />
+              <circle
+                cx="20"
+                cy="20"
+                r="17"
+                pathLength="100"
+                strokeDasharray={coverage + " 100"}
+              />
+            </svg>
+            <span>
+              <strong>{coverage.toFixed(2)}%</strong> Sky covered
+            </span>
+          </div>
+        )}
         {info && (
           <div className="notice" role="status">
             {info}{" "}
@@ -217,19 +281,17 @@ export default function Atlas({
           >
             <Minus />
           </button>
-          <button
-            className="icon"
-            title="Fit frame"
-            onClick={() => {
-              autoFit.current = true;
-              engine.current?.fit(selected);
-            }}
-          >
-            <Scan />
-          </button>
-          <button className="icon" title="Overview" onClick={() => select()}>
-            <House />
-          </button>
+          {!demo && (
+            <button
+              className="icon"
+              aria-label="Projects and layers"
+              title="Projects and layers"
+              aria-expanded={open}
+              onClick={() => expand(!open)}
+            >
+              <Layers />
+            </button>
+          )}
           <button
             className="icon"
             title="Full screen"
@@ -257,116 +319,207 @@ export default function Atlas({
             >
               Digitized Sky Survey · STScI/NASA · Colour &amp; HiPS by CDS
             </a>
+          ) : !demo ? (
+            <>
+              Bright stars ·{" "}
+              <a href="https://github.com/astronexus/HYG-Database/tree/main/hyg">
+                HYG 4.1
+              </a>{" "}
+              ·{" "}
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+                CC BY-SA 4.0
+              </a>
+            </>
           ) : (
             "Local reference · Astropy"
           )}
         </div>
       </div>
-      <aside ref={sheet} className={open ? "expanded" : ""}>
-        <button
-          className="sheet"
-          aria-expanded={open}
-          onClick={() => expand(!open)}
-        >
-          {open ? "Collapse controls" : "Projects & layers"}
-          <ChevronDown />
-        </button>
-        <div className="eyebrow">Sky Atlas</div>
-        <h2>{selected?.title ?? "Orion region"}</h2>
-        {slug && !selected && <p>Project unavailable.</p>}
-        {selected && (
-          <Link className="row storylink" href={"/gallery/" + slug + suffix}>
-            View project <ArrowUpRight />
-          </Link>
-        )}
-        <label className="slider">
-          Overlay opacity <span>{opacity}%</span>
-          <input
-            type="range"
-            aria-label="Overlay opacity"
-            min="0"
-            max="100"
-            value={opacity}
-            disabled={!selected}
-            onChange={(e) => fade(+e.target.value)}
-          />
-        </label>
-        <div className="layers">
-          <label>
-            <input
-              type="checkbox"
-              checked={edges}
-              onChange={(e) => outline(e.target.checked)}
-            />
-            Footprints
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={refs}
-              onChange={(e) => mark(e.target.checked)}
-            />
-            References
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={grid}
-              onChange={(e) => gridOn(e.target.checked)}
-            />
-            Grid
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={live}
-              onChange={(e) => reset(e.target.checked)}
-            />
-            Live DSS2
-          </label>
-        </div>
-        <p className="hint">
-          Compare the six rings with the simulated stars. DSS2 shows the real
-          sky.
-        </p>
-        <div className="row justify-between">
-          <h3>{choices.length ? "Choose a frame" : "Observations"}</h3>
-          {!!choices.length && (
-            <button onClick={() => choose([])}>Show all</button>
-          )}
-        </div>
-        <label className="search">
-          <Search />
-          <input
-            type="search"
-            placeholder="Search my archive"
-            aria-label="Search my archive"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-        {visible.map((p) => (
-          <div key={p.slug} className="observation">
-            <button aria-pressed={slug === p.slug} onClick={() => select(p)}>
-              <Image unoptimized src={p.thumb} width={68} height={48} alt="" />
-              <span>
-                {p.title}
-                <small>
-                  {p.date} · {p.lens}
-                </small>
-              </span>
-            </button>
-            <Link
-              title={"Read " + p.title}
-              aria-label={"Read " + p.title}
-              href={"/gallery/" + p.slug + suffix}
-            >
-              <ArrowUpRight />
-            </Link>
+      {!demo && (
+        <div className="sky-dock">
+          <div className="sky-caption" key={slug} aria-live="polite">
+            {selected ? (
+              <Link href={"/gallery/" + slug + suffix}>
+                <span>
+                  {selected.title}
+                  <ArrowUpRight />
+                </span>
+                <small>{selected.tags}</small>
+              </Link>
+            ) : (
+              <p>Project unavailable</p>
+            )}
           </div>
-        ))}
-        {!visible.length && <p>No matching observations.</p>}
-      </aside>
+          <div className="sky-switcher">
+            <button
+              className="icon"
+              aria-label="Previous photograph"
+              onClick={() => cycle(-1)}
+            >
+              <ArrowLeft />
+            </button>
+            <div className="strip">
+              {projects.map((p) => (
+                <button
+                  key={p.slug}
+                  aria-pressed={p.slug === slug}
+                  title={p.title}
+                  aria-label={"Show " + p.title}
+                  onClick={() => select(p)}
+                >
+                  <Image fill src={p.thumbnail ?? p.thumb} alt="" unoptimized />
+                </button>
+              ))}
+            </div>
+            <button
+              className="icon"
+              aria-label="Next photograph"
+              onClick={() => cycle(1)}
+            >
+              <ArrowRight />
+            </button>
+          </div>
+          <label className="sky-opacity">
+            Photo opacity <span>{opacity}%</span>
+            <input
+              type="range"
+              aria-label="Photo opacity"
+              min="0"
+              max="100"
+              value={opacity}
+              onChange={(e) => fade(+e.target.value)}
+            />
+          </label>
+        </div>
+      )}
+      {(demo || open) && (
+        <aside ref={sheet} className={open ? "expanded" : ""}>
+          <button
+            className="sheet"
+            aria-expanded={open}
+            onClick={() => expand(!open)}
+          >
+            {open ? "Collapse controls" : "Projects & layers"}
+            <ChevronDown />
+          </button>
+          {demo && (
+            <>
+              <div className="eyebrow">
+                Sky Gallery · {coverage.toFixed(2)}% sky covered
+              </div>
+              <h2>{selected?.title ?? "Orion region"}</h2>
+              {slug && !selected && <p>Project unavailable.</p>}
+              {selected && (
+                <Link
+                  className="row storylink"
+                  href={"/gallery/" + slug + suffix}
+                >
+                  View project <ArrowUpRight />
+                </Link>
+              )}
+              <label className="slider">
+                Overlay opacity <span>{opacity}%</span>
+                <input
+                  type="range"
+                  aria-label="Overlay opacity"
+                  min="0"
+                  max="100"
+                  value={opacity}
+                  disabled={!selected}
+                  onChange={(e) => fade(+e.target.value)}
+                />
+              </label>
+            </>
+          )}
+          <div className="layers">
+            <label>
+              <input
+                type="checkbox"
+                checked={edges}
+                onChange={(e) => outline(e.target.checked)}
+              />
+              Footprints
+            </label>
+            {demo && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={refs}
+                  onChange={(e) => mark(e.target.checked)}
+                />
+                References
+              </label>
+            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={grid}
+                onChange={(e) => gridOn(e.target.checked)}
+              />
+              Grid
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={live}
+                onChange={(e) => reset(e.target.checked)}
+              />
+              Live DSS2
+            </label>
+          </div>
+          {demo && (
+            <p className="hint">
+              Compare the six rings with the simulated stars. DSS2 shows the
+              real sky.
+            </p>
+          )}
+          <div className="row justify-between">
+            <h3>{choices.length ? "Choose a frame" : "Observations"}</h3>
+            {!!choices.length && (
+              <button onClick={() => choose([])}>Show all</button>
+            )}
+          </div>
+          <label className="search">
+            <Search />
+            <input
+              type="search"
+              placeholder="Search my archive"
+              aria-label="Search my archive"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          {visible.map((p) => (
+            <div key={p.slug} className="observation">
+              <button aria-pressed={slug === p.slug} onClick={() => select(p)}>
+                <Image
+                  unoptimized
+                  src={p.thumbnail ?? p.thumb}
+                  width={68}
+                  height={48}
+                  alt=""
+                />
+                <span>
+                  {p.title}
+                  <small>
+                    {p.target
+                      ? p.tags
+                      : [p.date, p.lens].filter(Boolean).join(" · ")}
+                  </small>
+                </span>
+              </button>
+              <Link
+                title={"Read " + p.title}
+                aria-label={"Read " + p.title}
+                href={"/gallery/" + p.slug + suffix}
+              >
+                <ArrowUpRight />
+              </Link>
+            </div>
+          ))}
+          {!visible.length && <p>No matching observations.</p>}
+        </aside>
+      )}
     </section>
   );
 }

@@ -1,10 +1,24 @@
-# M1 review · 31 December 2026
+# Portfolio preview · 31 December 2026
+
+Run `corepack pnpm dev` with no `CONTENT_MODE` set to see the six photographs. The home page opens on Rho Ophiuchi, with swipe and keyboard navigation, full-frame viewing and zoom. The gallery, project pages, About and the star chart share the new design. The name, introductory copy, image captions and visual annotations are drafts for review.
+
+[Desktop preview](evidence/portfolio-desktop.jpg) · [Phone preview](evidence/portfolio-mobile.jpg)
+
+**Gallery** opens the standard collection. Its dropdown also opens **Sky Gallery** with live DSS2 and the six locally calibrated photo layers. Choose a thumbnail to fly to the corresponding field, drag the map to explore and lower photo opacity to see the survey. The mapped images cover approximately 0.53% of the full sky. The source PNGs remain local. See [calibration and measurements](ATLAS.md) and the [README](../README.md) for attribution and demo instructions.
+
+[Sky Gallery desktop](evidence/sky-gallery-desktop.jpg) · [Sky Gallery phone](evidence/sky-gallery-mobile.jpg)
+
+Lint, type checking, 32 unit tests, the production build and the route checks passed. Desktop and mobile browser checks covered the new photos, gallery search and navigation between the Rosette and Pleiades fields on live DSS2.
+
+Chrome checks covered 360, 390, 768, 844, 1280 and 1440 px, including simulated touch, keyboard focus, reduced motion, gallery search and chart navigation. The Sky Gallery flow was tested with live DSS2 on desktop and emulated mobile. Checked the dropdown, project selection, opacity comparison, sky search, overlays, browser history and project links. No deployment or physical phone test was performed.
+
+# Original M1 review · 31 December 2026
 
 **M0 complete. M1 rendered and verified with synthetic data. A16 remains open.** This is a local review build. No owner files were supplied. No deployment, remote push, account setup or private data transfer was performed.
 
 ## Review in the browser
 
-Run `corepack pnpm demo` after the [one-time install](../README.md). Open [Gallery](http://127.0.0.1:3000/gallery), search for `M 42` and select Orion Wide Field. Use **View on sky** to see the [projected field](http://127.0.0.1:3000/atlas?project=orion-wide). Compare the star centres to the teal rings. Pan, zoom and lower opacity. Enable **Live DSS2** to see the underlying survey. Select the overlapping frame in Observations, then use **View project** and return to Gallery. On phones expand **Projects & layers** to see the list.
+Run `corepack pnpm demo` after the [one-time install](../README.md). Open [Gallery](http://127.0.0.1:3000/gallery), search for `M 42` and select Orion Wide Field. Use **View on sky** to see the [projected field](http://127.0.0.1:3000/atlas?project=orion-wide). Compare the star centres to the teal rings. Pan, zoom and lower opacity. **Live DSS2** is enabled by default. Turn it off for the offline reference field. Select the overlapping frame in Observations, then use **View project** and return to Gallery. On phones expand **Projects & layers** to see the list.
 
 ## M0 · foundation
 
@@ -44,7 +58,7 @@ Windows PowerShell, Chrome 159.0.8154.113 headless via Playwright 1.66.1, WebGL 
 | `corepack pnpm test:live` | 1 passed separately. 21 successful DSS2 JPEG responses in the final run, tile decode and visible survey pixels at zero opacity |
 | `corepack pnpm build` then `corepack pnpm test:production` | Passed with fixture mode requested. Empty home, gallery and atlas returned 200. Sample project and JPEG returned 404. Static JS scan found no fixture title, wide slug or demo label |
 
-Viewport checks covered 360 × 740, 390 × 844, 768 × 1024, 1280 × 800, 1440 × 900 and 844 × 390 landscape. The gallery journey showed no Aladin, WASM or DSS2 requests before entering the viewer. The test mode uses the local reference layer unless explicitly switched. The first parallel build and browser run exhausted Windows memory. The build now limits worker concurrency and passed when run separately. A small drag previously triggered a re-fit. The adapter suppresses selection after a drag and the regression test requires distinct camera readings.
+Viewport checks covered 360 × 740, 390 × 844, 768 × 1024, 1280 × 800, 1440 × 900 and 844 × 390 landscape. The gallery journey showed no Aladin, WASM or DSS2 requests before entering the viewer. Offline browser checks block requests to CDS. The live check verifies that the survey starts automatically. The first parallel build and browser run exhausted Windows memory. The build now limits worker concurrency and passed when run separately. A small drag previously triggered a re-fit. The adapter suppresses selection after a drag and the regression test requires distinct camera readings.
 
 ## Unverified and blocked
 

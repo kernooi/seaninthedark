@@ -148,9 +148,9 @@ export function geometry(w: Tan) {
   const center = sky(w, (x - 1) / 2, (y - 1) / 2);
   return { center, boundary };
 }
-export function fit(w: Tan, aspect: number): View {
+export function fit(w: Tan, aspect: number, stereographic = false): View {
   const { center, boundary } = geometry(w);
-  // Measure east/north extent in the viewer's orthographic plane.
+  // Match the viewer's projection so rotated frames fit in both orientations.
   let radius = 0;
   for (const p of boundary) {
     const d = (p.ra - center.ra) * rad,
@@ -158,11 +158,20 @@ export function fit(w: Tan, aspect: number): View {
       t = center.dec * rad;
     const x = Math.cos(l) * Math.sin(d),
       y = Math.cos(t) * Math.sin(l) - Math.sin(t) * Math.cos(l) * Math.cos(d);
-    radius = Math.max(radius, Math.abs(x), aspect * Math.abs(y));
+    const depth =
+      Math.sin(t) * Math.sin(l) + Math.cos(t) * Math.cos(l) * Math.cos(d);
+    const scale = stereographic ? 2 / (1 + depth) : 1;
+    radius = Math.max(
+      radius,
+      scale * Math.abs(x),
+      scale * aspect * Math.abs(y),
+    );
   }
   return {
     ...center,
-    fov: (2 * Math.asin(Math.min(0.99, 1.21 * radius))) / rad,
+    fov: stereographic
+      ? Math.min(170, (4 * Math.atan((1.18 * radius) / 2)) / rad)
+      : (2 * Math.asin(Math.min(0.99, 1.21 * radius))) / rad,
   };
 }
 export function readView(params: URLSearchParams): View | null {

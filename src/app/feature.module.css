@@ -1,0 +1,90 @@
+.content {
+  display: grid;
+  grid-template-columns: 1fr 0.92fr;
+  grid-template-rows: auto 1fr;
+  gap: 36px 7%;
+  margin-top: 36px;
+}
+.lead h1 {
+  font-size: clamp(48px, 5.1vw, 94px);
+  margin-bottom: 24px;
+}
+.lead p {
+  font-size: clamp(18px, 1.35vw, 23px);
+  line-height: 1.7;
+  max-width: 48ch;
+}
+.plate {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  position: sticky;
+  top: calc(var(--nav) + 32px);
+  align-self: start;
+}
+.plate img {
+  width: 100%;
+  height: min(43vw, 100svh - var(--nav) - 126px);
+  min-height: 260px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.plate figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.plate a {
+  color: var(--gold);
+  font-weight: 650;
+  min-height: 44px;
+}
+.plate a:hover {
+  color: var(--ink);
+}
+.copy section {
+  display: flex;
+  gap: 20px;
+  padding-block: 30px;
+  border-top: 1px solid var(--line);
+}
+.copy span {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.copy h2 {
+  font-size: clamp(28px, 2.3vw, 38px);
+  margin-bottom: 12px;
+}
+.copy p {
+  max-width: 62ch;
+  line-height: 1.85;
+}
+@media (max-width: 900px) {
+  .content {
+    grid-template-columns: 1fr;
+    max-width: 640px;
+    margin: 22px auto 0;
+    gap: 24px;
+  }
+  .plate {
+    grid-column: 1;
+    grid-row: 2;
+    position: static;
+  }
+  .plate img {
+    height: auto;
+    aspect-ratio: 1.4;
+    min-height: 0;
+  }
+  .copy section {
+    gap: 14px;
+    padding-block: 24px;
+  }
+}

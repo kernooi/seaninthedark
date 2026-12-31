@@ -1,0 +1,158 @@
+{
+  "andromeda": {
+    "asset": {
+      "id": "andromeda",
+      "digest": "843a267484ddd89937daa8b179dea8eca50c6b5e6edd5cfccb155a7659979a31",
+      "width": 1680,
+      "height": 2560
+    },
+    "wcs": {
+      "NAXIS": 2,
+      "NAXIS1": 1680,
+      "NAXIS2": 2560,
+      "CTYPE1": "RA---TAN",
+      "CTYPE2": "DEC--TAN",
+      "CUNIT1": "deg",
+      "CUNIT2": "deg",
+      "RADESYS": "ICRS",
+      "CRPIX1": 840.5,
+      "CRPIX2": 1280.5,
+      "CRVAL1": 10.742123901153995,
+      "CRVAL2": 41.1458626113811,
+      "CD1_1": 0.0022620726951722648,
+      "CD1_2": 0.0013190327243948086,
+      "CD2_1": 0.0013194798345710413,
+      "CD2_2": -0.002261242723260214
+    }
+  },
+  "lagoon": {
+    "asset": {
+      "id": "lagoon",
+      "digest": "5801f3e55b249d03857f7da35168c31c216c74e9711c20fe64b754e21ade01c4",
+      "width": 2048,
+      "height": 2560
+    },
+    "wcs": {
+      "NAXIS": 2,
+      "NAXIS1": 2048,
+      "NAXIS2": 2560,
+      "CTYPE1": "RA---TAN",
+      "CTYPE2": "DEC--TAN",
+      "CUNIT1": "deg",
+      "CUNIT2": "deg",
+      "RADESYS": "ICRS",
+      "CRPIX1": 1024.5,
+      "CRPIX2": 1280.5,
+      "CRVAL1": 271.0778293460285,
+      "CRVAL2": -23.817544717331682,
+      "CD1_1": -0.000997635391819348,
+      "CD1_2": -0.0020139597523736895,
+      "CD2_1": -0.0020124301490562057,
+      "CD2_2": 0.0009983238026409992
+    }
+  },
+  "orion": {
+    "asset": {
+      "id": "orion",
+      "digest": "3045ed18987e2fe3ded2ddbb00ac2c81b5f7f5d7d6c919db08d329b6512ac633",
+      "width": 2560,
+      "height": 1640
+    },
+    "wcs": {
+      "NAXIS": 2,
+      "NAXIS1": 2560,
+      "NAXIS2": 1640,
+      "CTYPE1": "RA---TAN",
+      "CTYPE2": "DEC--TAN",
+      "CUNIT1": "deg",
+      "CUNIT2": "deg",
+      "RADESYS": "ICRS",
+      "CRPIX1": 1280.5,
+      "CRPIX2": 820.5,
+      "CRVAL1": 84.01549416758337,
+      "CRVAL2": -3.6558526139721197,
+      "CD1_1": -0.0005124517584206074,
+      "CD1_2": -0.0037080228371219803,
+      "CD2_1": -0.003706878543944956,
+      "CD2_2": 0.0005111302270763708
+    }
+  },
+  "pleiades": {
+    "asset": {
+      "id": "pleiades",
+      "digest": "c1cefe46b1c6c5b676ba15b6b20ac7f8e724dc8dca341f12515ee882d5cc7c99",
+      "width": 1440,
+      "height": 2560
+    },
+    "wcs": {
+      "NAXIS": 2,
+      "NAXIS1": 1440,
+      "NAXIS2": 2560,
+      "CTYPE1": "RA---TAN",
+      "CTYPE2": "DEC--TAN",
+      "CUNIT1": "deg",
+      "CUNIT2": "deg",
+      "RADESYS": "ICRS",
+      "CRPIX1": 720.5,
+      "CRPIX2": 1280.5,
+      "CRVAL1": 56.82315505830029,
+      "CRVAL2": 24.159514880323357,
+      "CD1_1": 0.0006434629642655012,
+      "CD1_2": -0.00234826215849514,
+      "CD2_1": -0.002346856362069775,
+      "CD2_2": -0.0006436624906534854
+    }
+  },
+  "rho-ophiuchi": {
+    "asset": {
+      "id": "rho-ophiuchi",
+      "digest": "64cd5b8e149afed044eee0c75ec8b28fde4949c94529ddc4ad0e90447a881e61",
+      "width": 2560,
+      "height": 1677
+    },
+    "wcs": {
+      "NAXIS": 2,
+      "NAXIS1": 2560,
+      "NAXIS2": 1677,
+      "CTYPE1": "RA---TAN",
+      "CTYPE2": "DEC--TAN",
+      "CUNIT1": "deg",
+      "CUNIT2": "deg",
+      "RADESYS": "ICRS",
+      "CRPIX1": 1280.5,
+      "CRPIX2": 839,
+      "CRVAL1": 246.70898423810888,
+      "CRVAL2": -25.273370097961685,
+      "CD1_1": -0.002305768007750193,
+      "CD1_2": -0.003210144162542227,
+      "CD2_1": -0.003209154915487602,
+      "CD2_2": 0.0023057446521950018
+    }
+  },
+  "rosette": {
+    "asset": {
+      "id": "rosette",
+      "digest": "b9fcfb7975d3e88d233b5f26157e9c6a2ffba8c27f3d4d63e2ae923e000556c2",
+      "width": 1816,
+      "height": 2270
+    },
+    "wcs": {
+      "NAXIS": 2,
+      "NAXIS1": 1816,
+      "NAXIS2": 2270,
+      "CTYPE1": "RA---TAN",
+      "CTYPE2": "DEC--TAN",
+      "CUNIT1": "deg",
+      "CUNIT2": "deg",
+      "RADESYS": "ICRS",
+      "CRPIX1": 908.5,
+      "CRPIX2": 1135.5,
+      "CRVAL1": 97.98463878277298,
+      "CRVAL2": 4.966684903096851,
+      "CD1_1": -0.0005076204895343422,
+      "CD1_2": -0.0018730114144877039,
+      "CD2_1": -0.001872576051777291,
+      "CD2_2": 0.0005075626411211058
+    }
+  }
+}

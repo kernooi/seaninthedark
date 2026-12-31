@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "../../lightbox";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Crosshair } from "lucide-react";
@@ -27,42 +27,37 @@ export default async function Page({ params, searchParams }: Props) {
         Gallery
       </Link>
       <div className="detailGrid">
-        <Image
-          src={p.image}
-          alt={p.alt}
-          priority
-          unoptimized
-          width={1620}
-          height={1080}
-        />
+        <Photo photo={p} />
         <div>
           <div className="eyebrow">{p.tags}</div>
           <h1>{p.title}</h1>
           <p>{p.story}</p>
-          <dl>
-            <dt>Simulated date</dt>
-            <dd>{p.date}</dd>
-            {p.lens && (
-              <>
-                <dt>Simulated focal length</dt>
-                <dd>{p.lens}</dd>
-              </>
-            )}
-          </dl>
+          {p.date && (
+            <dl>
+              <dt>Simulated date</dt>
+              <dd>{p.date}</dd>
+              {p.lens && (
+                <>
+                  <dt>Simulated focal length</dt>
+                  <dd>{p.lens}</dd>
+                </>
+              )}
+            </dl>
+          )}
           {p.warning && <p>{p.warning}</p>}
-          {p.overlay ? (
+          {p.overlay || p.mapped ? (
             <Link
               href={
-                "/atlas?project=" + p.slug + (query.size ? "&" + query : "")
+                "/gallery/sky?project=" + p.slug + (query.size ? "&" + query : "")
               }
               prefetch={false}
               className="btn primary"
             >
               <Crosshair />
-              View on sky
+              {p.mapped ? "View in Sky Gallery" : "View on sky"}
             </Link>
           ) : (
-            <span>Gallery only</span>
+            <span className="only">Gallery only</span>
           )}
         </div>
       </div>

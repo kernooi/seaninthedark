@@ -4,6 +4,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const dir = process.env.EVIDENCE ? "docs/evidence" : "test-results";
 const local = "/atlas?project=orion-wide";
 
+test.beforeEach(async ({ page }) => {
+  if (!process.env.LIVE_SURVEY) {
+    await page.route("https://alasky.cds.unistra.fr/**", (route) =>
+      route.abort(),
+    );
+  }
+});
+
 async function settle(page: Page) {
   await expect(page.locator(".chart")).toHaveAttribute("data-photo", "ready");
   await expect(
@@ -106,7 +114,7 @@ test("live DSS2 access", async ({ page }) => {
   });
   await page.goto(local);
   await settle(page);
-  await page.getByLabel("Live DSS2").check();
+  await expect(page.getByLabel("Live DSS2")).toBeChecked();
   await expect(page.locator(".chart")).toHaveAttribute("data-tiles", "ready", {
     timeout: 30000,
   });
