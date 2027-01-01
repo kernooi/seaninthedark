@@ -1,4 +1,5 @@
 "use client";
+import Comparison from "../comparison";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef, type FormEvent } from "react";
@@ -196,6 +197,9 @@ function Editor({
     [upload, setUpload] = useState<{ file: File; url: string }>(),
     [header, setHeader] = useState<File>(),
     [solver, setSolver] = useState(automatic ? "" : (solution?.solver ?? ""));
+  const [stageFile, setStageFile] = useState<File>();
+  const [stageLabel, labelStage] = useState("");
+  const [stageNote, noteStage] = useState("");
   const file = upload?.file;
   useEffect(
     () => () => {
@@ -258,6 +262,13 @@ function Editor({
           verified,
         }),
       );
+      if (stageFile && op === "save") {
+        if (!stageLabel.trim())
+          throw Error("Give the new processing stage a name in Photo details.");
+        form.set("stage", stageFile);
+        form.set("stageLabel", stageLabel);
+        form.set("stageNote", stageNote);
+      }
       if (file) form.set("photo", file);
       if (header) form.set("header", header);
       const result = await post(form);
@@ -434,6 +445,8 @@ function Editor({
                         file: selected,
                         url: URL.createObjectURL(selected),
                       });
+                      setStageFile(undefined);
+                      update("stages", []);
                       setHeader(undefined);
                       setVerified(false);
                       setMapped(false);
@@ -504,6 +517,140 @@ function Editor({
             <small className="studio-hint">
               Describe what’s visible for people using screen readers.
             </small>
+            {media && !file && (
+              <details className="studio-options">
+                <summary>Processing stages · {data.stages.length} of 8</summary>
+                <div>
+                  <p>
+                    Add earlier versions one at a time. Save each stage, then
+                    confirm matching stars and framing to enable the comparison
+                    slider. Otherwise visitors can switch between separate
+                    images.
+                  </p>
+                  {data.stages.map((stage, i) => {
+                    const edit = (patch: Partial<typeof stage>) =>
+                      update(
+                        "stages",
+                        data.stages.map((item, j) =>
+                          i === j ? { ...item, ...patch } : item,
+                        ),
+                      );
+                    const reorder = (step: number) => {
+                      const next = [...data.stages];
+                      next.splice(i, 1);
+                      next.splice(i + step, 0, stage);
+                      update("stages", next);
+                    };
+                    return (
+                      <div className="studio-session" key={stage.file}>
+                        <Image
+                          unoptimized
+                          src={path + stage.file + "?preview"}
+                          alt={stage.label}
+                          width={240}
+                          height={160}
+                        />
+                        <label>
+                          Stage {i + 1} name
+                          <input
+                            maxLength={60}
+                            value={stage.label}
+                            onChange={(e) => edit({ label: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Explanation
+                          <textarea
+                            maxLength={800}
+                            value={stage.note}
+                            onChange={(e) => edit({ note: e.target.value })}
+                          />
+                        </label>
+                        {media.width === stage.width &&
+                        media.height === stage.height ? (
+                          <label className="studio-check">
+                            <input
+                              type="checkbox"
+                              checked={stage.aligned}
+                              onChange={(e) =>
+                                edit({ aligned: e.target.checked })
+                              }
+                            />
+                            I checked that the stars and framing match the final
+                            photo. Enable comparison.
+                          </label>
+                        ) : (
+                          <small>
+                            Different dimensions. Visitors can switch between
+                            the images.
+                          </small>
+                        )}
+                        <div className="studio-line">
+                          <button disabled={!i} onClick={() => reorder(-1)}>
+                            Move up
+                          </button>
+                          <button
+                            disabled={i === data.stages.length - 1}
+                            onClick={() => reorder(1)}
+                          >
+                            Move down
+                          </button>
+                          <button
+                            onClick={() =>
+                              update(
+                                "stages",
+                                data.stages.filter((_, j) => i !== j),
+                              )
+                            }
+                          >
+                            Remove stage
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {data.stages.length < 8 && (
+                    <>
+                      <label>
+                        Add earlier image
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg"
+                          onChange={(e) => {
+                            mark();
+                            setStageFile(e.target.files?.[0]);
+                          }}
+                        />
+                      </label>
+                      {stageFile && (
+                        <>
+                          <small>
+                            {stageFile.name} · Save draft to add this image
+                          </small>
+                          <label>
+                            New stage name
+                            <input
+                              placeholder="Stacked image"
+                              value={stageLabel}
+                              maxLength={60}
+                              onChange={(e) => labelStage(e.target.value)}
+                            />
+                          </label>
+                          <label>
+                            Processing explanation
+                            <textarea
+                              maxLength={800}
+                              value={stageNote}
+                              onChange={(e) => noteStage(e.target.value)}
+                            />
+                          </label>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              </details>
+            )}
             <details className="studio-options">
               <summary>More details and gallery settings</summary>
               <div>
@@ -899,6 +1046,14 @@ function Editor({
                 </small>
               </div>
             </div>
+            {media && !file && data.stages.length > 0 && (
+              <Comparison
+                stages={data.stages}
+                title={data.title}
+                image={path + "display.webp?preview"}
+                preview
+              />
+            )}
             {errors.length > 0 && (
               <div className="studio-todo">
                 <strong>Before you publish</strong>

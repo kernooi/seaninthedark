@@ -1,3 +1,4 @@
+import type { Stage } from "../../features/studio/model";
 import type { SkyPoint, Tan } from "../astronomy/tan";
 import { portfolio } from "./portfolio";
 
@@ -14,6 +15,7 @@ export type Project = {
   date?: string;
   caption?: string;
   category?: string;
+  constellations?: string[];
   mapped?: boolean;
   target?: SkyPoint & { name: string };
   size?: [number, number];
@@ -25,6 +27,7 @@ export type Project = {
   former?: string[];
   integration?: number;
   credit?: string;
+  stages?: Stage[];
 };
 export interface PublicRepository {
   list(): Promise<Project[]>;

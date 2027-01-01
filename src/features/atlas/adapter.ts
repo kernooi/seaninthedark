@@ -185,7 +185,7 @@ export async function mount(
   }
   const fields = projects.flatMap((p) =>
     p.overlay
-      ? [{ ...p.overlay, ...geometry(p.overlay.wcs), slug: p.slug }]
+      ? [{ ...p.overlay, ...geometry(p.overlay.wcs), slug: p.slug, photo: p }]
       : [],
   );
   let selected = "",
@@ -243,6 +243,31 @@ export async function mount(
       }
       for (const field of fields) {
         const active = field.slug === selected;
+        // Load the destination immediately, then other plates intersecting
+        // the viewport. Skip transient positions during animated travel.
+        if (portfolio && !motion && !requested.has(field.slug)) {
+          const margin = 32;
+          let left = Infinity,
+            right = -Infinity,
+            top = Infinity,
+            bottom = -Infinity;
+          for (const point of field.boundary) {
+            const xy = project(point);
+            if (!xy) continue;
+            left = Math.min(left, xy[0]);
+            right = Math.max(right, xy[0]);
+            top = Math.min(top, xy[1]);
+            bottom = Math.max(bottom, xy[1]);
+          }
+          if (
+            contains(field.wcs, { ra, dec }) ||
+            (left < frame.clientWidth + margin &&
+              top < frame.clientHeight + margin &&
+              right > -margin &&
+              bottom > -margin)
+          )
+            loadPlate(field.photo);
+        }
         if (outlines) {
           const points = field.boundary.map(project);
           if (points.every((p) => p && p.every(Number.isFinite)))
@@ -314,6 +339,8 @@ export async function mount(
   let motion = 0;
   function stop() {
     win.cancelAnimationFrame(motion);
+    motion = 0;
+    dirty = true;
   }
   doc.addEventListener("wheel", stop, { passive: true });
   doc.addEventListener("pointerdown", stop);
@@ -357,6 +384,10 @@ export async function mount(
         ),
       });
       if (t < 1) motion = win.requestAnimationFrame(travel);
+      else {
+        motion = 0;
+        dirty = true;
+      }
     }
     motion = win.requestAnimationFrame(travel);
   }
@@ -364,9 +395,11 @@ export async function mount(
   // Keep calibrated frames on the celestial sphere as the user pans between
   // them. Alignment test fixtures still switch one at a time for comparison.
   const layers = new Map<string, Layer>();
+  const requested = new Set<string>();
   const failed = new Set<string>();
   function loadPlate(p: Project) {
-    if (!p.overlay?.image) return;
+    if (!p.overlay?.image || requested.has(p.slug)) return;
+    requested.add(p.slug);
     const id = "plate-" + p.slug;
     const layer = A.image(new URL(p.overlay.image, location.href).href, {
       name: p.title,
@@ -388,11 +421,11 @@ export async function mount(
     });
     viewer.setOverlayImageLayer(layer, id);
   }
-  if (portfolio) projects.forEach(loadPlate);
   function select(p?: Project) {
     selected = p?.slug ?? "";
     dirty = true;
     if (portfolio) {
+      if (p) loadPlate(p);
       events.photo(
         layers.has(selected)
           ? "ready"

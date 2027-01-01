@@ -8,7 +8,7 @@ export default async function Home() {
   return (
     <>
       <Showcase items={items.slice(0, 6)} />
-      <Gallery items={items} initialQuery="" initialType="all" home />
+      <Gallery items={items} home />
     </>
   );
 }

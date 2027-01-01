@@ -101,7 +101,7 @@ it("saves a verified private layer, clears it on a failed replacement and respec
     );
     if (expected)
       db.mockResolvedValueOnce([
-        { solution_id: "previous", asset_id: "previous" },
+        { solution_id: "previous", asset_id: "previous", data: blank },
       ]);
     db.mockImplementation(async (path: string) =>
       path === "sky_solutions" ? [{ id: "matched" }] : [],
@@ -137,3 +137,41 @@ it("saves a verified private layer, clears it on a failed replacement and respec
     });
   }
 }, 30000);
+
+it("keeps a new processing stage separate until framing is confirmed", async () => {
+  const project = randomUUID();
+  const asset = randomUUID();
+  const form = new FormData();
+  const save = (data: typeof blank) => {
+    form.set(
+      "command",
+      JSON.stringify({ project, op: "save", expected: 1, data }),
+    );
+    db.mockResolvedValueOnce([{ version: 1, draft_id: "draft" }])
+      .mockResolvedValueOnce([{ asset_id: asset, data }])
+      .mockResolvedValueOnce([{ width: 900, height: 600 }]);
+    return commit(form, "test-owner");
+  };
+  const bytes = await sharp("public/photos/orion.webp")
+    .resize(400)
+    .png()
+    .toBuffer();
+  form.set("stage", new File([new Uint8Array(bytes)], "stack.png"));
+  form.set("stageLabel", "Stack");
+  form.set("stageNote", "");
+  await save(blank);
+  const data = db.mock.calls.at(-1)?.[2].payload.data;
+  expect(data.stages[0]).toMatchObject({
+    aligned: false,
+    width: 400,
+    label: "Stack",
+  });
+  expect(request.mock.calls.at(-1)?.[0]).toBe(
+    "/storage/v1/object/studio/" + asset + "/" + data.stages[0].file,
+  );
+  form.delete("stage");
+  data.stages[0].aligned = true;
+  await expect(save({ ...blank, stages: data.stages })).rejects.toThrow(
+    "Use separate views",
+  );
+});

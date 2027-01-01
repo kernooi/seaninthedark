@@ -1,4 +1,5 @@
-﻿import { projects, demo } from "@/lib/data/projects";
+import { galleryState, galleryParams } from "@/lib/data/gallery";
+import { projects, demo } from "@/lib/data/projects";
 import { calibrated } from "@/lib/data/calibrated";
 import { skyCoverage } from "@/lib/astronomy/coverage";
 import Atlas from "../../atlas/viewer";
@@ -7,13 +8,10 @@ export const metadata = { title: "Sky Gallery" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string>>;
+  searchParams: Promise<Record<string, string | string[]>>;
 }) {
   const params = await searchParams;
-  const query = new URLSearchParams();
-  if (typeof params.q === "string" && params.q) query.set("q", params.q);
-  if (params.type === "mapped" || params.type === "landscape")
-    query.set("type", params.type);
+  const query = galleryParams(galleryState(params));
   const items = await projects.list();
   const data = (demo ? items : await Promise.all(items.map(calibrated))).filter(
     (p) => p.overlay,

@@ -62,14 +62,14 @@
   pointer-events: auto;
   max-width: 70%;
 }
-aside {
+.atlas aside {
   width: 345px;
   overflow: auto;
   border-left: 1px solid var(--line);
   padding: 30px 24px;
   background: #10161d;
 }
-aside h2 {
+.atlas aside h2 {
   font-size: 34px;
   margin: 15px 0 5px;
 }
@@ -92,7 +92,7 @@ aside h2 {
   color: var(--blue);
   font-variant-numeric: tabular-nums;
 }
-aside input {
+.atlas aside input {
   accent-color: var(--blue);
   cursor: pointer;
 }
@@ -162,7 +162,7 @@ aside input {
 .sheet {
   display: none;
 }
-aside .search {
+.atlas aside .search {
   margin: 14px 0;
 }
 @media (max-width: 850px) {
@@ -171,13 +171,13 @@ aside .search {
     position: relative;
     min-height: 510px;
   }
-  aside {
+  .atlas aside {
     width: 100%;
     padding: 0 5% 20px;
     height: 191px;
     border-top: 1px solid var(--line);
   }
-  aside.expanded {
+  .atlas aside.expanded {
     position: absolute;
     bottom: 0;
     height: 74%;
@@ -196,13 +196,13 @@ aside .search {
     top: 0;
     background: #10161d;
   }
-  aside:not(.expanded) .sheet svg {
+  .atlas aside:not(.expanded) .sheet svg {
     transform: rotate(180deg);
   }
-  aside .eyebrow {
+  .atlas aside .eyebrow {
     display: none;
   }
-  aside h2 {
+  .atlas aside h2 {
     font-size: 26px;
     margin: 7px 0;
     display: inline-block;
@@ -247,8 +247,8 @@ aside .search {
     flex-direction: row;
     min-height: 320px;
   }
-  aside,
-  aside.expanded {
+  .atlas aside,
+  .atlas aside.expanded {
     position: static;
     width: 285px;
     height: 100%;
@@ -644,5 +644,126 @@ aside .search {
   }
   .sky-gallery .coords {
     display: none;
+  }
+}
+
+.sky-find {
+  position: absolute;
+  left: calc(3% + 230px);
+  top: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  border-radius: 40px;
+  border: 1px solid #ffffff47;
+  background: #080d18bb;
+  backdrop-filter: blur(12px);
+  font-size: 13px;
+  font-weight: 650;
+}
+.sky-find svg,
+.sky-gallery .project-share svg {
+  color: var(--gold);
+}
+.sky-find:hover,
+.sky-find[aria-expanded="true"] {
+  border-color: var(--gold);
+}
+.sky-gallery .project-share button {
+  font-size: 13px;
+  min-height: 44px;
+  gap: 7px;
+}
+.sky-gallery .project-share input {
+  z-index: 3;
+  width: min(75vw, 290px);
+}
+.sky-count {
+  display: block;
+  color: var(--muted);
+  margin: 10px 0 4px;
+  font-size: 12px;
+}
+.sky-gallery aside.expanded {
+  overscroll-behavior: contain;
+}
+.sky-gallery .sheet {
+  z-index: 4;
+}
+.sky-gallery .observation button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sky-gallery .observation img,
+.sky-gallery .observation a {
+  flex: none;
+}
+.sky-gallery .observation img {
+  width: 68px;
+}
+.sky-gallery .notice {
+  top: 80px;
+}
+.sky-gallery .notice button {
+  min-height: 38px;
+  margin: 4px;
+  padding: 0 14px;
+}
+.sky-gallery .strip {
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+.sky-gallery .strip button {
+  scroll-snap-align: center;
+}
+@media (max-width: 1000px) {
+  .sky-find {
+    padding: 0;
+  }
+  .sky-find span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .sky-find {
+    left: calc(4% + 154px);
+    top: 9px;
+  }
+  .sky-gallery .notice {
+    top: 62px;
+    max-width: 70%;
+    left: 56%;
+  }
+}
+@media (max-width: 850px) and (min-height: 521px) {
+  .sky-gallery aside.expanded {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    height: auto;
+    max-height: 72%;
+    padding: 0 5% max(16px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    animation: rise 0.32s var(--ease);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .sky-find {
+    top: 1px;
+    left: calc(4% + 140px);
+  }
+  .sky-gallery .notice {
+    top: 45px;
+    max-width: 58%;
+  }
+  .sky-gallery aside.expanded {
+    height: 96%;
+    max-height: 96%;
   }
 }

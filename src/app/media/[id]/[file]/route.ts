@@ -16,7 +16,7 @@ export async function GET(
     !enabled ||
     (privateView && !jwt) ||
     !z.uuid().safeParse(id).success ||
-    !/^(?:(?:display|small|medium|thumb)\.webp|(?:atlas|fallback|social)\.jpg)$/.test(
+    !/^(?:(?:display|small|medium|thumb|stage[a-f0-9]{32})\.webp|(?:atlas|fallback|social)\.jpg)$/.test(
       file,
     )
   )

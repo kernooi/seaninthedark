@@ -1,3 +1,9 @@
+# M3 · Public portfolio · 2 January 2027
+
+The portfolio now links filtered results, project stories, related photos and shareable sky positions. Full view supports wheel and pinch zoom, dragging, keyboard controls and focus return. The [owner guide](OWNER_GUIDE.md) covers homepage order and optional processing comparisons. Hosted Supabase has the processing stages migration. No earlier frames were supplied for the existing photos.
+
+The production build, production route checks, lint, types and 52 unit tests passed. Chrome covered the gallery return journey, sky selection and projection, survey outages, live DSS2, touch layouts, keyboard navigation, zoom and dragging. Comparisons were checked with sample data. Mobile review used browser emulation. Physical phone performance and a manual screen reader pass remain unverified.
+
 # M2 · Local owner publishing · 1 January 2027
 
 Open [Photo Studio](http://127.0.0.1:3000/admin) with Docker Desktop, the local Supabase stack and Next running. The [owner guide](OWNER_GUIDE.md) covers sign-in, session expiry, recovery, draft editing, local solving and publication. Local setup provisions one owner with sign-up disabled. The existing six photographs stay in the original portfolio. In `studio` mode new publications join them. In `database` mode the project repository reads only database publications. No existing photograph was uploaded or migrated.

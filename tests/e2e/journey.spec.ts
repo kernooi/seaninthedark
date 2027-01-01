@@ -27,7 +27,9 @@ test("A01 gallery, story, sky, story and original results", async ({
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: dir + "/gallery-desktop.png", fullPage: true });
   await page.getByRole("searchbox").fill("m 42");
-  await page.getByRole("combobox").selectOption("mapped");
+  await page
+    .getByRole("combobox", { name: "Project type" })
+    .selectOption("mapped");
   await expect(page.locator("article")).toHaveCount(2);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const y = await page.evaluate(() => scrollY);
@@ -41,7 +43,9 @@ test("A01 gallery, story, sky, story and original results", async ({
   await page.getByText("View project").click();
   await page.locator("article").getByText("Gallery").click();
   await expect(page.getByRole("searchbox")).toHaveValue("m 42");
-  await expect(page.getByRole("combobox")).toHaveValue("mapped");
+  await expect(
+    page.getByRole("combobox", { name: "Project type" }),
+  ).toHaveValue("mapped");
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
   await page.getByText("Reset filters").click();
   await page.getByRole("link", { name: /Nightfall/ }).click();

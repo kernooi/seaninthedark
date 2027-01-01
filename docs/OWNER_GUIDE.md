@@ -1,5 +1,19 @@
 # Photo Studio
 
+## Feature a photo on the homepage
+
+Under Photo details, open More details and set Display order. The first six published photos appear on the homepage. Lower numbers come first. The original collection has a rank of 50, so use 1 to 49 to feature a new upload ahead of it. Save and publish the change.
+
+## Show your processing steps
+
+Save the final photo first. Under Photo details, open Processing stages, choose an earlier JPEG or PNG, give it a label and save the draft. Add up to eight stages this way. The label and description will be public once you publish.
+
+Check the stars and crop against the final photo in preview. Confirm matching framing only when the stars line up across the entire frame. This enables a draggable comparison slider. Leave the box unchecked for different crops or rotations. Visitors can switch between the two views. Replacing the final photo clears its stages from the new draft.
+
+## Inspect a photo
+
+Open full view and scroll over a detail to zoom towards it. Drag to move the enlarged photo. On a touchscreen, pinch to zoom and drag with one finger. Use + and − to zoom, arrows to pan, 0 to fit and Escape to close. The percentage is relative to the fitted view. Enlarging the public copy cannot reveal detail beyond its resolution.
+
 ## Hosted Supabase
 
 Set `CONTENT_MODE=studio`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` and restart Next. Hosted settings take priority. Keep private credentials out of these variables.

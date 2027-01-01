@@ -19,6 +19,15 @@ const session = z.strictObject({
   rig: text.max(240),
   groups: z.array(group).max(60),
 });
+export const stageSchema = z.strictObject({
+  file: z.string().regex(/^stage[a-f0-9]{32}\.webp$/),
+  label: text.min(1).max(60),
+  note: text.max(800),
+  aligned: z.boolean(),
+  width: z.int().positive().max(2560),
+  height: z.int().positive().max(2560),
+});
+export type Stage = z.infer<typeof stageSchema>;
 export const fields = z.strictObject({
   title: text.max(120),
   slug: text.max(80),
@@ -29,6 +38,7 @@ export const fields = z.strictObject({
   credit: text.max(140),
   alt: text.max(600),
   notes: text.max(5000),
+  stages: z.array(stageSchema).max(8).default([]),
   sessions: z.array(session).max(80),
   order: z.int().min(0).max(9999),
 });
@@ -44,6 +54,7 @@ export const blank: Fields = {
   alt: "",
   notes: "",
   sessions: [],
+  stages: [],
   order: 100,
 };
 export const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;

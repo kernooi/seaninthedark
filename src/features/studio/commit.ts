@@ -4,6 +4,7 @@ import { portfolio } from "../../lib/data/portfolio";
 import { db, request, Problem } from "./server";
 import {
   fields,
+  stageSchema,
   automaticSolver,
   missing,
   integration,
@@ -164,6 +165,85 @@ export async function commit(form: FormData, jwt: string) {
   let payload: object = { revision: c.revision };
   if (op === "save") {
     const data = fields.parse(c.data);
+    const addition = form.get("stage");
+    if (photo) {
+      data.stages = [];
+      if (addition)
+        throw new Problem(
+          "Save the replacement photo before adding a processing stage.",
+        );
+    }
+    const previous = current?.data.stages ?? [];
+    for (const stage of data.stages) {
+      if (
+        !previous.some(
+          (p) =>
+            p.file === stage.file &&
+            p.width === stage.width &&
+            p.height === stage.height,
+        )
+      )
+        throw new Problem("Choose a stage from the current version.");
+    }
+    if (data.stages.length || addition) {
+      if (!current?.asset_id) throw new Problem("Save your final photo first.");
+      const [final] = await db<Media[]>(
+        "media_assets?select=width,height&id=eq." + current.asset_id,
+        jwt,
+      );
+      for (const stage of data.stages) {
+        if (
+          stage.aligned &&
+          (stage.width !== final.width || stage.height !== final.height)
+        )
+          throw new Problem(
+            "Use separate views for different image dimensions.",
+          );
+      }
+      if (addition instanceof File) {
+        if (data.stages.length >= 8 || addition.size > limit)
+          throw new Problem("Use up to eight stages under 24 MB each.");
+        const image = sharp(Buffer.from(await addition.arrayBuffer()), {
+          limitInputPixels: 50000000,
+        });
+        const meta = await image.metadata().catch(() => null);
+        if (
+          !meta ||
+          !["png", "jpeg"].includes(meta.format) ||
+          (meta.pages ?? 1) !== 1
+        )
+          throw new Problem("Choose a JPEG or PNG for the processing stage.");
+        const { data: bytes, info } = await image
+          .rotate()
+          .flatten({ background: "#060910" })
+          .resize({
+            width: 2560,
+            height: 2560,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 90 })
+          .toBuffer({ resolveWithObject: true });
+        const stage = stageSchema.parse({
+          file: "stage" + randomUUID().replaceAll("-", "") + ".webp",
+          label: form.get("stageLabel"),
+          note: form.get("stageNote"),
+          aligned: false,
+          width: info.width,
+          height: info.height,
+        });
+        await request(
+          "/storage/v1/object/studio/" + current.asset_id + "/" + stage.file,
+          jwt,
+          {
+            method: "POST",
+            headers: { "Content-Type": "image/webp" },
+            body: new Uint8Array(bytes),
+          },
+        );
+        data.stages.push(stage);
+      }
+    }
     let asset = current?.asset_id ?? null,
       solution = current?.solution_id ?? null;
     if (photo) {

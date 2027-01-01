@@ -1,73 +1,92 @@
 "use client";
-import Image from "next/image";
-import Link from "next/link";
+import { PhotoCard } from "./photo-card";
 import { useState, useEffect } from "react";
-import {
-  ArrowUpRight,
-  ChevronDown,
-  ScanLine,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import type { Project } from "@/lib/data/projects";
-import { matches } from "@/lib/data/search";
+import {
+  galleryParams,
+  galleryState,
+  groups,
+  pageSize,
+  results,
+  values,
+  type GalleryState,
+  type Group,
+} from "@/lib/data/gallery";
 
 export default function Gallery({
   items,
-  initialQuery,
-  initialType,
+  initial,
   home = false,
 }: {
   items: Project[];
-  initialQuery: string;
-  initialType: string;
+  initial?: GalleryState;
   home?: boolean;
 }) {
   const Heading = home ? "h2" : "h1";
-  const [q, search] = useState(initialQuery);
-  const [type, filter] = useState(initialType);
 
-  function update(text: string, category: string) {
-    search(text);
-    filter(category);
+  const [filters, setFilters] = useState(() => initial ?? galleryState({}));
+  const { q, type, limit } = filters;
+  const [expanded, expand] = useState(false);
+  const options = (key: Group) =>
+    Array.from(
+      new Set([...items.flatMap((p) => values(p, key)), ...filters[key]]),
+    ).sort();
+  function update(patch: Partial<GalleryState>) {
+    const next = { ...filters, limit: pageSize, ...patch };
+    setFilters(next);
     const url = new URL(location.href);
-    if (text) url.searchParams.set("q", text);
-    else url.searchParams.delete("q");
-    if (category !== "all") url.searchParams.set("type", category);
-    else url.searchParams.delete("type");
+    for (const key of ["q", "type", "sort", "limit", ...groups])
+      url.searchParams.delete(key);
+    galleryParams(next).forEach((v, k) => url.searchParams.append(k, v));
     history.replaceState(null, "", url);
   }
   useEffect(() => {
     const restore = () => {
-      const params = new URLSearchParams(location.search);
-      search(params.get("q") || "");
-      filter(params.get("type") || "all");
+      const next = galleryState(new URLSearchParams(location.search));
+      setFilters(next);
+      const key = "/gallery?" + galleryParams(next);
+      const saved = sessionStorage.getItem(key);
+      if (saved !== null && !home) {
+        sessionStorage.removeItem(key);
+        const [position, open] = saved.split(":");
+        expand(open === "true");
+        requestAnimationFrame(() => window.scrollTo(0, Number(position)));
+      }
     };
     restore();
-    const key = location.pathname + location.search;
-    const saved = sessionStorage.getItem(key);
-    if (saved) {
-      sessionStorage.removeItem(key);
-      requestAnimationFrame(() => window.scrollTo(0, Number(saved)));
-    }
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [initialQuery, initialType]);
+  }, [initial, home]);
+  const params = galleryParams(filters);
   function remember() {
-    sessionStorage.setItem(
-      location.pathname + location.search,
-      String(scrollY),
-    );
+    if (!home)
+      sessionStorage.setItem("/gallery?" + params, scrollY + ":" + expanded);
   }
-  const params = new URLSearchParams();
-  if (q) params.set("q", q);
-  if (type !== "all") params.set("type", type);
   const suffix = params.size ? "?" + params : "";
-  const shown = items.filter(
-    (i) =>
-      matches(i, q) &&
-      (type === "all" || (type === "mapped") === !!(i.overlay || i.mapped)),
-  );
+  const shown = results(items, filters);
+  const more = groups.slice(1).filter((k) => options(k).length);
+  const count = more.reduce((n, k) => n + filters[k].length, 0);
+  function chips(key: Group) {
+    return options(key).map((value) => {
+      const active = filters[key].includes(value);
+      return (
+        <button
+          key={value}
+          aria-pressed={active}
+          onClick={() =>
+            update({
+              [key]: active
+                ? filters[key].filter((v) => v !== value)
+                : [...filters[key], value],
+            })
+          }
+        >
+          {value}
+        </button>
+      );
+    });
+  }
   return (
     <>
       <section className="wrap archive" id="collection" aria-label="Gallery">
@@ -80,7 +99,9 @@ export default function Gallery({
             ) : (
               "Gallery"
             )}{" "}
-            <sup>{String(shown.length).padStart(2, "0")}</sup>
+            <sup aria-live="polite">
+              {String(shown.length).padStart(2, "0")}
+            </sup>
           </Heading>
           <label className="search">
             <Search />
@@ -89,7 +110,7 @@ export default function Gallery({
               aria-label="Search gallery"
               placeholder="Search gallery"
               value={q}
-              onChange={(e) => update(e.target.value, type)}
+              onChange={(e) => update({ q: e.target.value })}
             />
           </label>
           <label className="filter">
@@ -97,7 +118,7 @@ export default function Gallery({
             <select
               aria-label="Project type"
               value={type}
-              onChange={(e) => update(q, e.target.value)}
+              onChange={(e) => update({ type: e.target.value })}
             >
               <option value="all">All projects</option>
               <option value="mapped">On the map</option>
@@ -106,41 +127,90 @@ export default function Gallery({
             <ChevronDown />
           </label>
         </div>
+
+        {!home && (
+          <div className="browse-tools">
+            <div className="browse-line">
+              <div className="subjects" role="group" aria-label="Subjects">
+                <button
+                  aria-pressed={!filters.category.length}
+                  onClick={() => update({ category: [] })}
+                >
+                  All subjects
+                </button>
+                {chips("category")}
+              </div>
+              <div className="browse-actions">
+                {more.length > 0 && (
+                  <button
+                    className="row"
+                    aria-expanded={expanded}
+                    onClick={() => expand(!expanded)}
+                  >
+                    <SlidersHorizontal />
+                    Filters{count ? " (" + count + ")" : ""}
+                  </button>
+                )}
+                <label className="sort-order">
+                  Sort
+                  <select
+                    aria-label="Sort photographs"
+                    value={filters.sort}
+                    onChange={(e) => update({ sort: e.target.value })}
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="title">Title A–Z</option>
+                    {(items.some((p) => p.date) || filters.sort === "date") && (
+                      <option value="date">Newest capture</option>
+                    )}
+                  </select>
+                  <ChevronDown />
+                </label>
+              </div>
+            </div>
+            {expanded &&
+              more.map((key) => (
+                <div className="facet" key={key} role="group" aria-label={key}>
+                  <strong>
+                    {
+                      {
+                        constellation: "Constellation",
+                        year: "Capture year",
+                        gear: "Equipment",
+                        category: "Subject",
+                      }[key]
+                    }
+                  </strong>
+                  {chips(key)}
+                </div>
+              ))}
+          </div>
+        )}
         <div className="collection">
-          {shown.map((i, index) => (
-            <article key={i.slug}>
-              <Link
-                className="entry"
-                href={"/gallery/" + i.slug + suffix}
-                onClick={remember}
-              >
-                <div className="thumb">
-                  <Image
-                    unoptimized
-                    loading={!home && index < 2 ? "eager" : "lazy"}
-                    src={i.thumb}
-                    alt={i.alt}
-                    width={540}
-                    height={360}
-                  />
-                  {(i.overlay || i.mapped) && (
-                    <span title="In Sky Gallery">
-                      <ScanLine />
-                    </span>
-                  )}
-                </div>
-                <div className="row justify-between">
-                  <h3>{i.title}</h3>
-                  <ArrowUpRight />
-                </div>
-                <p>{i.tags}</p>
-              </Link>
-            </article>
+          {shown.slice(0, home ? shown.length : limit).map((i, index) => (
+            <PhotoCard
+              key={i.slug}
+              photo={i}
+              suffix={suffix}
+              onClick={remember}
+              eager={!home && index < 2}
+            />
           ))}
         </div>
         {!shown.length && <p role="status">No projects match this search.</p>}
-        {(q || type !== "all") && (
-          <button className="btn mt-6" onClick={() => update("", "all")}>
+        {!home && shown.length > limit && (
+          <button
+            className="btn mt-6"
+            onClick={() => update({ limit: limit + pageSize })}
+          >
+            Load more
+          </button>
+        )}
+        {(q ||
+          type !== "all" ||
+          groups.some((k) => filters[k].length) ||
+          filters.sort !== "featured") && (
+          <button className="btn mt-6" onClick={() => update(galleryState({}))}>
             Reset filters
           </button>
         )}

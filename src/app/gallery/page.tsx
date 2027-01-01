@@ -1,13 +1,14 @@
+import { galleryState } from "@/lib/data/gallery";
 import { projects } from "@/lib/data/projects";
 import Gallery from "./gallery";
 export const metadata = { title: "Gallery" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string>>;
+  searchParams: Promise<Record<string, string | string[]>>;
 }) {
   const items = await projects.list();
-  const { q, type } = await searchParams;
+  const initial = galleryState(await searchParams);
   if (!items.length)
     return (
       <div className="wrap py-20">
@@ -15,11 +16,5 @@ export default async function Page({
         <p>No public observations yet.</p>
       </div>
     );
-  return (
-    <Gallery
-      items={items}
-      initialQuery={typeof q === "string" ? q : ""}
-      initialType={type === "mapped" || type === "landscape" ? type : "all"}
-    />
-  );
+  return <Gallery items={items} initial={initial} />;
 }

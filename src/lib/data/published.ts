@@ -1,3 +1,4 @@
+import { stageSchema } from "@/features/studio/model";
 import { db } from "@/features/studio/server";
 import type { Project } from "./projects";
 import type { Tan } from "../astronomy/tan";
@@ -10,6 +11,7 @@ type Row = {
   alt: string;
   caption: string;
   credit: string;
+  stages?: unknown;
   date?: string;
   integration?: number;
   story: string;
@@ -34,6 +36,7 @@ export async function published(): Promise<Project[]> {
       story: row.story || row.caption,
       caption: row.caption,
       credit: row.credit,
+      stages: stageSchema.array().max(8).safeParse(row.stages).data,
       order: row.order,
       former: row.former,
       integration: row.integration,

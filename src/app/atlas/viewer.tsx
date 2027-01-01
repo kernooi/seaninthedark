@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { SharePhoto } from "../lightbox";
 import {
   Plus,
   Minus,
@@ -34,6 +35,7 @@ export default function Atlas({
   suffix: string;
   preview?: boolean;
 }) {
+  const autoFit = useRef(true);
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<Viewer | null>(null);
   const fallback = demo ? "" : projects[0].slug;
@@ -54,6 +56,31 @@ export default function Atlas({
     [open, expand] = useState(false);
   const [choices, choose] = useState<string[]>([]);
   const sheet = useRef<HTMLElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function dismiss() {
+    expand(false);
+    choose([]);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  function shareView() {
+    const url = new URL(location.pathname, location.origin);
+    if (selected) url.searchParams.set("project", selected.slug);
+    if (view && !autoFit.current)
+      for (const k of ["ra", "dec", "fov"] as const)
+        url.searchParams.set(k, view[k].toFixed(5));
+    if (opacity !== 100) url.searchParams.set("opacity", String(opacity));
+    if (edges) url.searchParams.set("edges", "1");
+    if (grid) url.searchParams.set("grid", "1");
+    return url.href;
+  }
+  function updateLayer(name: string, value: string) {
+    if (demo || preview) return;
+    const url = new URL(location.href);
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
+    history.replaceState(null, "", url);
+  }
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const reel = strip.current;
@@ -73,7 +100,7 @@ export default function Atlas({
     if (!open) sheet.current?.scrollTo(0, 0);
   }, [open]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const autoFit = useRef(true);
+
   function select(p?: Project, push = true) {
     clearTimeout(timer.current);
     const url = new URL(location.href);
@@ -84,6 +111,7 @@ export default function Atlas({
       history.pushState(null, "", url);
     }
     setSlug(p?.slug ?? url.searchParams.get("project") ?? "");
+    if (push && open && !demo) trigger.current?.focus({ preventScroll: true });
     choose([]);
     expand(false);
     const v = readView(url.searchParams);
@@ -96,8 +124,14 @@ export default function Atlas({
     }
   }
   const sync = useEffectEvent(() => {
-    const slug =
-      new URLSearchParams(location.search).get("project") || fallback;
+    const params = new URLSearchParams(location.search);
+    const slug = params.get("project") || fallback;
+    if (!demo && !preview) {
+      const amount = Number(params.get("opacity") || 100);
+      fade(Number.isFinite(amount) ? Math.max(0, Math.min(100, amount)) : 100);
+      outline(params.get("edges") === "1");
+      gridOn(params.get("grid") === "1");
+    }
     select(
       projects.find((p) => p.slug === slug),
       false,
@@ -140,6 +174,8 @@ export default function Atlas({
       if (signal.aborted) return;
       read(v);
       clearTimeout(timer.current);
+      // Auto-fitted photos should adapt to the next screen's aspect ratio.
+      if (!demo && autoFit.current) return;
       timer.current = setTimeout(() => {
         const url = new URL(location.href);
         for (const k of ["ra", "dec", "fov"] as const)
@@ -234,8 +270,7 @@ export default function Atlas({
           cycle(e.key === "ArrowRight" ? 1 : -1);
         }
         if (e.key === "Escape") {
-          choose([]);
-          expand(false);
+          dismiss();
         }
       }}
     >
@@ -275,12 +310,36 @@ export default function Atlas({
             </span>
           </div>
         )}
+        {!demo && !preview && (
+          <button
+            className="sky-find"
+            aria-label="Find a photograph"
+            aria-expanded={open}
+            onClick={(e) => {
+              trigger.current = e.currentTarget;
+              choose([]);
+              search("");
+              expand(true);
+              requestAnimationFrame(() =>
+                input.current?.focus({ preventScroll: true }),
+              );
+            }}
+          >
+            <Search />
+            <span>Find a photograph</span>
+          </button>
+        )}
         {info && (
           <div className="notice" role="status">
             {info}{" "}
             {!info.endsWith("…") && (
               <button className="btn" onClick={() => reset(live)}>
                 Retry
+              </button>
+            )}
+            {!demo && live && info === "Survey tiles unavailable." && (
+              <button className="btn" onClick={() => reset(false)}>
+                Use star chart
               </button>
             )}
           </div>
@@ -312,7 +371,20 @@ export default function Atlas({
               aria-label="Projects and layers"
               title="Projects and layers"
               aria-expanded={open}
-              onClick={() => expand(!open)}
+              onClick={(e) => {
+                trigger.current = e.currentTarget;
+                if (open) dismiss();
+                else {
+                  choose([]);
+                  search("");
+                  expand(true);
+                  requestAnimationFrame(() =>
+                    sheet.current
+                      ?.querySelector("button")
+                      ?.focus({ preventScroll: true }),
+                  );
+                }
+              }}
             >
               <Layers />
             </button>
@@ -412,17 +484,24 @@ export default function Atlas({
               min="0"
               max="100"
               value={opacity}
-              onChange={(e) => fade(+e.target.value)}
+              onChange={(e) => {
+                fade(+e.target.value);
+                updateLayer("opacity", e.target.value);
+              }}
             />
           </label>
         </div>
       )}
       {(demo || open) && (
-        <aside ref={sheet} className={open ? "expanded" : ""}>
+        <aside
+          ref={sheet}
+          aria-label="Photographs and map settings"
+          className={open ? "expanded" : ""}
+        >
           <button
             className="sheet"
             aria-expanded={open}
-            onClick={() => expand(!open)}
+            onClick={() => (open ? dismiss() : expand(true))}
           >
             {open ? "Collapse controls" : "Projects & layers"}
             <ChevronDown />
@@ -461,7 +540,10 @@ export default function Atlas({
               <input
                 type="checkbox"
                 checked={edges}
-                onChange={(e) => outline(e.target.checked)}
+                onChange={(e) => {
+                  outline(e.target.checked);
+                  updateLayer("edges", e.target.checked ? "1" : "");
+                }}
               />
               Footprints
             </label>
@@ -479,7 +561,10 @@ export default function Atlas({
               <input
                 type="checkbox"
                 checked={grid}
-                onChange={(e) => gridOn(e.target.checked)}
+                onChange={(e) => {
+                  gridOn(e.target.checked);
+                  updateLayer("grid", e.target.checked ? "1" : "");
+                }}
               />
               Grid
             </label>
@@ -500,6 +585,9 @@ export default function Atlas({
           )}
           <div className="row justify-between">
             <h3>{choices.length ? "Choose a frame" : "Observations"}</h3>
+            {!demo && !preview && !choices.length && (
+              <SharePhoto title="Sky Gallery" getUrl={shareView} />
+            )}
             {!!choices.length && (
               <button onClick={() => choose([])}>Show all</button>
             )}
@@ -508,12 +596,28 @@ export default function Atlas({
             <Search />
             <input
               type="search"
+              ref={input}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  visible.length &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  select(visible[0]);
+                }
+              }}
               placeholder="Search my archive"
               aria-label="Search my archive"
               value={query}
               onChange={(e) => search(e.target.value)}
             />
           </label>
+          {!demo && (
+            <small className="sky-count" role="status">
+              {visible.length} of {projects.length} photographs
+            </small>
+          )}
           {visible.map((p) => (
             <div key={p.slug} className="observation">
               <button aria-pressed={slug === p.slug} onClick={() => select(p)}>
@@ -527,7 +631,7 @@ export default function Atlas({
                 <span>
                   {p.title}
                   <small>
-                    {p.target
+                    {p.target || !demo
                       ? p.tags
                       : [p.date, p.lens].filter(Boolean).join(" · ")}
                   </small>

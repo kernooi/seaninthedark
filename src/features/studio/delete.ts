@@ -2,7 +2,11 @@ import { z } from "zod";
 import { db, request } from "./server";
 
 const allowedFile = z.object({
-  object_name: z.string().regex(/^[0-9a-f-]{36}\/[a-z]+\.(jpg|png|webp)$/),
+  object_name: z
+    .string()
+    .regex(
+      /^[0-9a-f-]{36}\/(?:[a-z]+\.(jpg|png|webp)|stage[0-9a-f]{32}\.webp)$/,
+    ),
 });
 
 // Only the database can queue files. The browser never chooses storage paths.

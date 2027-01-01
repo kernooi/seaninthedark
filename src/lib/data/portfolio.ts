@@ -4,6 +4,7 @@ import type { Project } from "./projects";
 const photos: Omit<Project, "image" | "thumb">[] = [
   {
     slug: "rho-ophiuchi",
+    constellations: ["Ophiuchus", "Scorpius"],
     title: "Rho Ophiuchi",
     category: "Nebulae",
     tags: "Ophiuchus · Scorpius",
@@ -18,6 +19,7 @@ const photos: Omit<Project, "image" | "thumb">[] = [
   },
   {
     slug: "orion",
+    constellations: ["Orion"],
     title: "Orion Complex",
     category: "Nebulae",
     tags: "M42 · IC 434 · NGC 2024",
@@ -32,6 +34,7 @@ const photos: Omit<Project, "image" | "thumb">[] = [
   },
   {
     slug: "andromeda",
+    constellations: ["Andromeda"],
     title: "Andromeda Galaxy",
     category: "Galaxies",
     tags: "M31 · Andromeda",
@@ -46,6 +49,7 @@ const photos: Omit<Project, "image" | "thumb">[] = [
   },
   {
     slug: "lagoon",
+    constellations: ["Sagittarius"],
     title: "Lagoon & Trifid",
     category: "Nebulae",
     tags: "M8 · M20 · Sagittarius",
@@ -61,6 +65,7 @@ const photos: Omit<Project, "image" | "thumb">[] = [
   },
   {
     slug: "pleiades",
+    constellations: ["Taurus"],
     title: "The Pleiades",
     category: "Star clusters",
     tags: "M45 · Taurus",
@@ -74,6 +79,7 @@ const photos: Omit<Project, "image" | "thumb">[] = [
   },
   {
     slug: "rosette",
+    constellations: ["Monoceros"],
     title: "Rosette Nebula",
     category: "Nebulae",
     tags: "NGC 2244 · Monoceros",
