@@ -8,6 +8,7 @@ import plates from "./sky.json";
 // Only the sky route needs calibration data. Never apply a stale solution
 // to a replaced JPEG or to a gallery preview with different geometry.
 export async function calibrated(project: Project): Promise<Project> {
+  if (project.image.startsWith("/media/")) return project;
   const solution = plates[project.slug as keyof typeof plates];
   if (!solution) return project;
   const image = "/sky/" + project.slug + ".jpg";

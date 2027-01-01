@@ -7,6 +7,8 @@
     "node": "24.x"
   },
   "scripts": {
+    "db:check": "prisma validate && prisma migrate status && prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
+    "db:deploy": "prisma migrate deploy",
     "dev": "next dev --hostname 127.0.0.1",
     "demo": "cross-env CONTENT_MODE=fixtures next dev --hostname 127.0.0.1",
     "lint": "eslint src tests playwright.config.ts",
@@ -16,6 +18,10 @@
     "test:live": "cross-env LIVE_SURVEY=1 playwright test --grep live",
     "build": "cross-env RAYON_NUM_THREADS=2 next build",
     "test:production": "cross-env NODE_ENV=production node scripts/check-production.mjs",
+    "studio:start": "supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor && supabase migration up && node scripts/local-owner.mjs",
+    "studio:stop": "supabase stop",
+    "studio:recover": "node scripts/local-owner.mjs --recover",
+    "test:studio": "node scripts/studio-rehearsal.mjs",
     "start": "next start --hostname 127.0.0.1"
   },
   "pnpm": {
@@ -47,6 +53,8 @@
     "eslint-config-next": "16.5.3",
     "pngjs": "7.0.0",
     "prettier": "3.10.3",
+    "prisma": "7.10.1",
+    "supabase": "3.8.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"

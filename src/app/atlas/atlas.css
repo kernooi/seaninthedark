@@ -379,6 +379,8 @@ aside .search {
   background: linear-gradient(105deg, #101726, #060912 52%, #0d131f);
 }
 .sky-caption {
+  min-width: 0;
+  overflow-wrap: anywhere;
   animation: rise 0.5s var(--ease);
 }
 .sky-caption span {
@@ -412,6 +414,17 @@ aside .search {
 .sky-switcher .strip button {
   width: clamp(59px, 6.3vw, 108px);
   min-height: 44px;
+}
+.sky-switcher .strip:has(button:nth-child(7)) {
+  max-width: min(45vw, 740px);
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding: 7px;
+  margin-block: -7px;
+  scrollbar-width: thin;
+}
+.sky-switcher .strip:has(button:nth-child(7)) button {
+  flex-shrink: 0;
 }
 .sky-switcher .icon {
   background: none;
@@ -521,6 +534,9 @@ aside .search {
     justify-content: center;
     gap: 2.8%;
   }
+  .sky-switcher .strip:has(button:nth-child(7)) {
+    max-width: 90vw;
+  }
   .sky-switcher .strip button {
     width: 14.3%;
     max-width: 83px;
@@ -606,6 +622,9 @@ aside .search {
   }
   .sky-switcher .strip {
     gap: 11px;
+  }
+  .sky-switcher .strip:has(button:nth-child(7)) {
+    max-width: 44vw;
   }
   .sky-caption span {
     font-size: 18px;

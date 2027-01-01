@@ -21,6 +21,12 @@ After resampling, catalogue stars from the held-out group were checked against l
 
 Coverage uses the union of the displayed photographic footprints on the full sphere, regardless of zoom, layer visibility or survey availability. Straight TAN edges lie on great circles. The calculation clips each new polygon against earlier footprints, sums solid angles of the remaining triangles, and divides by 4π. These six frames are disjoint. Independent numerical integration of their gnomonic area elements gave 218.33 square degrees, about 0.53% of the sky. This is an estimate based on the calibrated, slightly trimmed frames.
 
+## Importing a Studio solution
+
+The owner downloads the exact fixed JPEG that Studio generated after orientation and sRGB conversion. Use a local plate solver on that file. Import extracted primary header cards (lines or 80 characters each) or a JSON object with the same uppercase keywords. For a bound JSON import provide `{"asset":{"id":"…","width":1620,"height":1080,"digest":"…"},"wcs":{…}}` using the actual JPEG ID and SHA-256. A standalone header without binding is associated with the saved asset on import. The server reads that JPEG again and checks the stored dimensions and digest. It cannot detect a solution from a different image of the same dimensions without external binding or visual comparison.
+
+Use explicit `RADESYS='ICRS'`, `CTYPE1='RA---TAN'`, `CTYPE2='DEC--TAN'`, `CRVAL1/2`, `CRPIX1/2` and four CD values, or four PC values and both CDELT values. Degrees and two axes are assumed for omitted FITS units and axis count. JSON requires explicit units and axis count. Unsupported projections, nonstandard poles and distortion terms require local conversion first. The viewer handles the vertical flip. Keep FITS coordinates one-based. Raw headers and solver provenance remain private. Open **Compare with DSS2** and inspect the centre and edges before verifying. See the [owner guide](OWNER_GUIDE.md).
+
 ## Original fixture runtime
 
 The tested stack uses Next.js 16.5.3 (App Router), React 19.3.1, TypeScript 5.9.3, Tailwind 4.3.5, Sharp 0.35.6 and **Aladin Lite 3.9.5**. The [Aladin package](https://github.com/cds-astro/aladin-lite) supplies one ES module in `dist/aladin.js` including styles, worker code, WebAssembly and supporting assets. It has no bundled TypeScript declarations. The adapter types only describe the subset exercised here. Check the installed package again before changing versions.

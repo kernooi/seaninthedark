@@ -1,3 +1,25 @@
+# M2 · Local owner publishing · 1 January 2027
+
+Open [Photo Studio](http://127.0.0.1:3000/admin) with Docker Desktop, the local Supabase stack and Next running. The [owner guide](OWNER_GUIDE.md) covers sign-in, session expiry, recovery, draft editing, local solving and publication. Local setup provisions one owner with sign-up disabled. The existing six photographs stay in the original portfolio. In `studio` mode new publications join them. In `database` mode the project repository reads only database publications. No existing photograph was uploaded or migrated.
+
+[Desktop review](evidence/studio-desktop.jpg) · [Phone review](evidence/studio-mobile.jpg)
+
+**Verified locally** with Supabase CLI 3.8.0, containerised Postgres 17, Auth, PostgREST and Storage. The local scripts are in `scripts/local-*.mjs`. A migration defines private records, RLS and a transaction for publishing, restoring and withdrawing versions. Session groups are stored as revision JSON. An asset contains a manifest of immutable renditions. The server buffers each upload, validates and processes it with Sharp, then writes it to the private bucket with the owner's session. Raw headers and notes are private. The adapter and opacity control are shared with Sky Gallery.
+
+| Check | Result |
+| --- | --- |
+| `corepack pnpm studio:start` | Local containers healthy, migrations applied, one local owner, existing configuration preserved on restart |
+| `corepack pnpm test` | 38 passed including A05 header parsing, invalid matrices, stale dimensions, A10 integration, A11 file checks and A12 orientation, colour and metadata |
+| `corepack pnpm test:studio` | Local browser and direct API rehearsal passed. Anonymous and signed-in non-owner draft, upload, storage and owner-grant checks. Gallery-first release, 2 h integration, search, featuring, private map preview, publication, version conflicts, invalid replacement, old slug redirect, restoration, archive and withdrawal |
+| `corepack pnpm test:e2e` and `corepack pnpm test:live` | Nine offline checks and one separate live check passed. Live DSS2 starts checked in the portfolio and the demo. Fresh desktop and phone contexts both received DSS2 JPEGs. |
+| `corepack pnpm lint`, `typecheck`, `build`, `test:production` | Passed on Windows with the pinned toolchain. |
+
+**Simulated** — The Pleiades rehearsal uses a clearly labelled synthetic Orion field and its own TAN solution. The test explicitly blocks CDS during the simulated comparison. It checks the verification workflow, not genuine star alignment. Its temporary user, project, revisions and files were removed. The independent DSS2 test checks actual survey access and rendered pixels.
+
+**Limits** — The current six static projects are read-only in Studio. The Studio order field controls the six featured positions. Social crop is a centre preview. The editor supports plain text, one rig description per night and exposure groups. The separate equipment library and article publishing are later work. Reads currently assume a personal library under the local API limit of 1,000 rows per resource. Rate limits are per process. This is a trusted local development setup. No hosted database, production hardening, external deployment, backup restoration, POSIX run or physical device testing was performed. A16 remains open for the owner's independent alignment review.
+
+**Next checkpoint** — Review a genuine export privately. M3 can build on these revisions for comparison stages, related projects and archive refinements. The older milestone notes below are historical.
+
 # Portfolio preview · 31 December 2026
 
 Run `corepack pnpm dev` with no `CONTENT_MODE` set to see the six photographs. The home page opens on Rho Ophiuchi, with swipe and keyboard navigation, full-frame viewing and zoom. The gallery, project pages, About and the star chart share the new design. The name, introductory copy, image captions and visual annotations are drafts for review.
@@ -67,4 +89,4 @@ Viewport checks covered 360 × 740, 390 × 844, 768 × 1024, 1280 × 800, 1440 �
 - A13 and A15 have partial coverage. Physical touch devices, Instagram, other browser engines, screen readers, actual GPU performance, long-session memory, field metrics, rights clearance and production configuration remain unverified. The live check cannot guarantee continued survey availability.
 - The current gallery has basic search and a placement filter. Full archive filters, image zoom, sharing, full-sky overview polish and owner-facing content are later milestones.
 
-**Next action after review** — check a matched owner export privately when available. The next implementation milestone is M2, starting with the local Supabase schema, owner provisioning and access-policy tests. Stop here for the M1 review.
+**Original M1 handoff** — The publishing milestone is recorded at the top of this file.

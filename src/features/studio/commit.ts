@@ -1,0 +1,177 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { portfolio } from "../../lib/data/portfolio";
+import { db, request, Problem } from "./server";
+import {
+  fields,
+  missing,
+  integration,
+  type Media,
+  type Revision,
+} from "./model";
+import { render, digest } from "./media";
+import { parseSolution, describe } from "./solution";
+import sharp from "sharp";
+
+const command = z.strictObject({
+  op: z.enum([
+    "save",
+    "publish",
+    "restore",
+    "withdraw",
+    "archive",
+    "reopen",
+    "discard",
+  ]),
+  project: z.uuid(),
+  expected: z.int().min(0),
+  revision: z.uuid().optional(),
+  data: fields.optional(),
+  mapped: z.boolean().optional(),
+  verified: z.boolean().optional(),
+  solver: z.string().trim().max(120).optional(),
+});
+async function upload(file: File, jwt: string) {
+  const id = randomUUID();
+  const { outputs, manifest } = await render(
+    Buffer.from(await file.arrayBuffer()),
+  ).catch(() => {
+    throw new Problem(
+      "Image processing failed. Use a readable JPEG or PNG under 24 MiB and 50 megapixels, at least 64 px per side.",
+    );
+  });
+  for (const [name, bytes] of Object.entries(outputs)) {
+    await request("/storage/v1/object/studio/" + id + "/" + name, jwt, {
+      method: "POST",
+      headers: {
+        "Content-Type": name.endsWith(".jpg")
+          ? "image/jpeg"
+          : name.endsWith(".webp")
+            ? "image/webp"
+            : "image/png",
+        "Cache-Control": "no-store",
+      },
+      body: new Uint8Array(bytes),
+    }).catch(() => {
+      throw new Problem(
+        "Upload failed. Your live photo is unchanged. Retry the upload.",
+      );
+    });
+  }
+  await db("media_assets", jwt, {
+    id,
+    ...manifest["atlas.jpg"],
+    renditions: manifest,
+  });
+  return id;
+}
+async function solve(file: File, asset: string, solver: string, jwt: string) {
+  if (file.size > 131072 || !solver)
+    throw new Problem("Name the solver and select a header under 128 KiB.");
+  const [binding] = await db<Media[]>(
+    "media_assets?select=id,digest,width,height&id=eq." + asset,
+    jwt,
+  );
+  const image = Buffer.from(
+    await (
+      await request(
+        "/storage/v1/object/authenticated/studio/" + asset + "/atlas.jpg",
+        jwt,
+      )
+    ).arrayBuffer(),
+  );
+  const { width, height } = await sharp(image).metadata();
+  if (
+    binding.width !== width ||
+    binding.height !== height ||
+    binding.digest !== digest(image)
+  )
+    throw new Problem("The atlas file has changed. Upload and solve it again.");
+  const header = await file.text();
+  let wcs;
+  try {
+    wcs = parseSolution(header, binding);
+  } catch (e) {
+    throw new Problem(
+      e instanceof SyntaxError
+        ? "Invalid JSON. Select a FITS header or a JSON solution."
+        : e instanceof z.ZodError
+          ? "Invalid asset binding."
+          : (e as Error).message,
+    );
+  }
+  const [solution] = await db<{ id: string }[]>("sky_solutions", jwt, {
+    asset_id: asset,
+    solver,
+    header,
+    wcs,
+    geometry: describe(wcs),
+  });
+  return solution.id;
+}
+export async function commit(form: FormData, jwt: string) {
+  const c = command.parse(JSON.parse(String(form.get("command"))));
+  const { op, project, expected } = c;
+  const file = form.get("photo"),
+    sidecar = form.get("header");
+  const photo = file instanceof File && file.size > 0 ? file : null,
+    header = sidecar instanceof File && sidecar.size > 0 ? sidecar : null;
+  const [record] = await db<{ version: number; draft_id: string }[]>(
+    "projects?select=version,draft_id&id=eq." + project,
+    jwt,
+  );
+  if ((record?.version ?? 0) !== expected)
+    throw new Problem(
+      "Another tab changed this project. Copy your edits and reload.",
+      409,
+    );
+  const current = record
+    ? (
+        await db<Revision[]>("project_revisions?id=eq." + record.draft_id, jwt)
+      )[0]
+    : undefined;
+  let payload: object = { revision: c.revision };
+  if (op === "save") {
+    const data = fields.parse(c.data);
+    let asset = current?.asset_id ?? null,
+      solution = current?.solution_id ?? null;
+    if (photo) {
+      if (header)
+        throw new Problem(
+          "Save the new photo first, then solve its atlas JPEG.",
+        );
+      asset = await upload(photo, jwt);
+      solution = null;
+    }
+    if (header) {
+      if (!asset) throw new Problem("Save a photo first.");
+      solution = await solve(header, asset, c.solver ?? "", jwt);
+    }
+    const verified = !!solution && !header && !photo && !!c.verified;
+    const mapped = !!c.mapped && verified;
+    if (c.mapped && !verified && !photo && !header)
+      throw new Problem("Check the alignment before enabling the sky layer.");
+    payload = {
+      data: {
+        ...data,
+        integration: integration(data.sessions),
+        date: data.sessions[0]?.date || null,
+      },
+      asset,
+      solution,
+      verified,
+      mapped,
+    };
+  } else if (op === "publish") {
+    if (!current || c.revision !== current.id)
+      throw new Problem("Reload the current draft before publishing.", 409);
+    const errors = missing(current.data, !!current.asset_id);
+    if (errors.length) throw new Problem(errors.join(" "));
+    if (
+      process.env.CONTENT_MODE !== "database" &&
+      portfolio.some((p) => p.slug === current.data.slug)
+    )
+      throw new Problem("This address belongs to an existing photograph.");
+  }
+  await db("rpc/studio_commit", jwt, { project, expected, op, payload });
+}

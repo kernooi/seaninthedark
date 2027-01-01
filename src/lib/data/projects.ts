@@ -21,6 +21,10 @@ export type Project = {
   lens?: string;
   overlay?: Overlay;
   warning?: string;
+  order?: number;
+  former?: string[];
+  integration?: number;
+  credit?: string;
 };
 export interface PublicRepository {
   list(): Promise<Project[]>;
@@ -33,9 +37,26 @@ export const projects: PublicRepository = {
   async list() {
     if (process.env.NODE_ENV !== "production" && demo)
       return (await import("./fixtures")).list();
+    const mode = process.env.CONTENT_MODE;
+    if (mode === "database" || mode === "studio") {
+      const { connection } = await import("next/server");
+      await connection();
+      const { published } = await import("./published");
+      const fresh = await published().catch((error) => {
+        if (mode === "database") throw error;
+        console.warn("Studio unavailable. Showing the original portfolio.");
+        return [];
+      });
+      const all = mode === "database" ? fresh : [...portfolio, ...fresh];
+      return all.sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
+    }
     return portfolio;
   },
   async find(slug) {
-    return (await this.list()).find((p) => p.slug === slug);
+    const items = await this.list();
+    return (
+      items.find((p) => p.slug === slug) ??
+      items.find((p) => p.former?.includes(slug))
+    );
   },
 };

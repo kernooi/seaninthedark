@@ -1,0 +1,60 @@
+# Photo Studio
+
+## Hosted Supabase
+
+Set `CONTENT_MODE=studio`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` and restart Next. Hosted settings take priority. Keep private credentials out of these variables.
+
+In a new Supabase project turn off public sign-ups under Authentication. Run [the Studio migration](../supabase/migrations/20270101000100_studio.sql) once in SQL Editor. In Authentication → Users create your owner with a private password and confirm the email. Copy the user UUID and run this query after replacing the placeholder.
+
+```sql
+insert into public.site_owners (user_id) values ('YOUR-USER-UUID');
+```
+
+Use that email and password at [Photo Studio](http://127.0.0.1:3000/admin). Manage hosted passwords in Supabase Authentication. Skip the local Docker and owner bootstrap commands below. Studio uploads will use the hosted project.
+
+# Local development only
+
+## Open Studio
+
+With Docker Desktop running, open [Photo Studio](http://127.0.0.1:3000/admin). The local owner email and randomly generated password are in `%LOCALAPPDATA%\seaninthedark-local\owner.json` on Windows or `~/.seaninthedark-local/owner.json` on a POSIX system. Paste the path into File Explorer to open it. Keep that file private. No public sign-up is available.
+
+Use the same hostname for all tabs. A sign-in lasts up to one hour. If it expires during an edit, sign in again in a separate tab, then retry the save. Sign out on shared devices. To recover a lost local password, run `corepack pnpm studio:recover` in the project folder. This replaces the local password and updates that file. Existing access tokens can live until expiry.
+
+## Add a photograph
+
+1. Choose **New project**. Fill in **Story & image**. The gallery address is the last part of the link. Use lowercase letters, numbers and hyphens. Use the objects field for search terms such as *M45 · Seven Sisters · Taurus*. Private notes stay in Studio.
+2. Select a final JPEG or PNG. Use an sRGB export with at least 64 pixels on each side, up to 24 MiB and 50 megapixels. Leave RAW, layered files and large stacks in your archive. Add a caption and alt text. **Save draft** works with incomplete information.
+3. In **Capture**, add a session per night. Type a rig description or select the camera and tracker preset. Add a group for each distinct exposure length or filter. Count accepted light frames only. The example of 60 frames at 60 seconds and 30 at 120 seconds totals 2 h. If a night has no groups the total is unknown. Session details stay private apart from the first date and integration.
+4. **Save draft**, open **Review**, and compare the desktop and phone layouts. Check the optional centre crop. It is a preview only. Choose **Publish gallery only** to make the saved photograph and story visible on this local site. A new or replacement photo starts without a sky layer.
+5. Check the [gallery](http://127.0.0.1:3000/gallery) in a fresh tab. To move an item up, change **Display order**, save, and publish. The first six are featured on Home. The original six photographs have priority 50, so use 1 to feature a new photo first. The original files remain part of the existing portfolio and are independent of Studio.
+
+Save before switching projects. When two tabs edit the same project, the second save is rejected. Copy any unsaved text before reloading. Studio keeps the previous publication in place while you edit.
+
+## Add or remove a sky layer
+
+1. Save the photo, open **Sky Gallery**, and choose **Download image to plate solve**. Keep this JPEG unchanged. Solve it locally and export the matching header. The browser never sends your image to a plate-solving service.
+2. Type the solver name and pick the header. Use a plain undistorted ICRS TAN solution in degrees with a complete CD matrix or PC matrix plus CDELT. Studio accepts an extracted text header, 80-character FITS cards, or [normalised JSON](ATLAS.md). A distorted or mismatched header is rejected. A header without a digest cannot prove the identity of two images of the same size. Check the alignment yourself.
+3. Save, check the reported centre, size, angle and parity, then select **Compare with DSS2**. It opens a private map in a new tab. Wait for live DSS2, then sweep opacity from 100% to 0%. Check a distinct star near the centre and each corner at more than one zoom. Stop if the background survey is unavailable or if the stars drift. Never confirm an uncertain match. The app requests survey tiles for the viewed region from CDS.
+4. When satisfied, return to Studio. Confirm the alignment, tick **Include this photo in Sky Gallery**, save and choose **Publish with sky layer**. To remove the layer later, clear the inclusion box, save and publish gallery only. Editing text preserves the binding. A replacement photo requires a new solve.
+
+## Correct or withdraw work
+
+**Review** lists saved versions. **Restore as draft** brings an earlier version into the editor. Publish it to make it live again. **Discard draft** returns to the current live version. A changed address redirects to the latest public address.
+
+**Unpublish** immediately withdraws a Studio project and its exclusive files from new site requests. **Archive** also removes it from active editing. Select the archived project and choose **Restore project** to return it to drafts. These operations preserve history. Visitors can retain previously downloaded files.
+
+## Start again after a reboot
+
+From the repository root, start Docker Desktop, then run these commands in PowerShell or a POSIX shell.
+
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm studio:start
+corepack pnpm dev
+```
+
+The first start downloads the local Supabase containers and provisions the owner. It creates a local configuration only if `.env.local` is empty or missing. For an existing file, preserve other settings, set `CONTENT_MODE=studio` and set `STUDIO_URL` and `STUDIO_ANON_KEY` from the local CLI's `API_URL` and `ANON_KEY` in `corepack pnpm exec supabase status -o env`. Do not share the command output. Restart Next after config changes. A blank content mode uses only the original portfolio. The optional `database` mode uses only published database rows in the project repository. Static writing and its linked original images remain separate.
+
+To stop, use Ctrl+C in the development terminal, then `corepack pnpm studio:stop`. Keep Docker volumes, original exports and independent backups of the Postgres database and the private Studio bucket. Never run a database reset or remove volumes on your working library. If an upload fails, retry with a smaller export. Failed attempts may leave private files. Retain them until a backup and a reference check against all revisions have been made.
+
+This is a local development setup. Use a trusted network, keep the development ports private and never reuse local credentials for hosting. The recovery script is restricted to the local CLI stack. A hosted deployment, off-machine backups and a restore rehearsal are separate work.

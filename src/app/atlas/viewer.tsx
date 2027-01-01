@@ -25,12 +25,14 @@ export default function Atlas({
   coverage,
   initial,
   suffix,
+  preview = false,
 }: {
   projects: Project[];
   demo: boolean;
   coverage: number;
   initial: string;
   suffix: string;
+  preview?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<Viewer | null>(null);
@@ -52,6 +54,21 @@ export default function Atlas({
     [open, expand] = useState(false);
   const [choices, choose] = useState<string[]>([]);
   const sheet = useRef<HTMLElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reel = strip.current;
+    const active = reel?.querySelector<HTMLButtonElement>(
+      'button[aria-pressed="true"]',
+    );
+    if (reel && active && reel.scrollWidth > reel.clientWidth) {
+      reel.scrollTo({
+        left: active.offsetLeft - (reel.clientWidth - active.offsetWidth) / 2,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    }
+  }, [slug]);
   useEffect(() => {
     if (!open) sheet.current?.scrollTo(0, 0);
   }, [open]);
@@ -227,7 +244,15 @@ export default function Atlas({
         {!demo && (
           <h1 className="map-label">
             <Orbit />
-            Sky <em>Gallery</em>
+            {preview ? (
+              <>
+                Private <em>preview</em>
+              </>
+            ) : (
+              <>
+                Sky <em>Gallery</em>
+              </>
+            )}
           </h1>
         )}
         {!demo && (
@@ -339,7 +364,7 @@ export default function Atlas({
         <div className="sky-dock">
           <div className="sky-caption" key={slug} aria-live="polite">
             {selected ? (
-              <Link href={"/gallery/" + slug + suffix}>
+              <Link href={preview ? "/admin" : "/gallery/" + slug + suffix}>
                 <span>
                   {selected.title}
                   <ArrowUpRight />
@@ -358,7 +383,7 @@ export default function Atlas({
             >
               <ArrowLeft />
             </button>
-            <div className="strip">
+            <div className="strip" ref={strip}>
               {projects.map((p) => (
                 <button
                   key={p.slug}
@@ -511,7 +536,7 @@ export default function Atlas({
               <Link
                 title={"Read " + p.title}
                 aria-label={"Read " + p.title}
-                href={"/gallery/" + p.slug + suffix}
+                href={preview ? "/admin" : "/gallery/" + p.slug + suffix}
               >
                 <ArrowUpRight />
               </Link>

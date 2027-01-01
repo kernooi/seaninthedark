@@ -1,8 +1,9 @@
 import { Photo } from "../../lightbox";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { duration } from "@/features/studio/model";
 import { ArrowLeft, Crosshair } from "lucide-react";
-import { projects } from "@/lib/data/projects";
+import { projects, demo } from "@/lib/data/projects";
 type Props = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<Record<string, string>>;
@@ -13,8 +14,10 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 export default async function Page({ params, searchParams }: Props) {
-  const p = await projects.find((await params).slug);
+  const { slug } = await params;
+  const p = await projects.find(slug);
   if (!p) notFound();
+  if (p.slug !== slug) redirect("/gallery/" + p.slug);
   const { q, type } = await searchParams;
   const query = new URLSearchParams();
   if (typeof q === "string" && q) query.set("q", q);
@@ -32,10 +35,21 @@ export default async function Page({ params, searchParams }: Props) {
           <div className="eyebrow">{p.tags}</div>
           <h1>{p.title}</h1>
           <p>{p.story}</p>
-          {p.date && (
+          {p.credit && <p>{p.credit}</p>}
+          {(p.date || p.integration != null) && (
             <dl>
-              <dt>Simulated date</dt>
-              <dd>{p.date}</dd>
+              {p.date && (
+                <>
+                  <dt>{demo ? "Simulated date" : "First session"}</dt>
+                  <dd>{p.date}</dd>
+                </>
+              )}
+              {p.integration != null && (
+                <>
+                  <dt>Integration</dt>
+                  <dd>{duration(p.integration)}</dd>
+                </>
+              )}
               {p.lens && (
                 <>
                   <dt>Simulated focal length</dt>
@@ -48,7 +62,9 @@ export default async function Page({ params, searchParams }: Props) {
           {p.overlay || p.mapped ? (
             <Link
               href={
-                "/gallery/sky?project=" + p.slug + (query.size ? "&" + query : "")
+                "/gallery/sky?project=" +
+                p.slug +
+                (query.size ? "&" + query : "")
               }
               prefetch={false}
               className="btn primary"
