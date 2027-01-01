@@ -87,21 +87,22 @@ try {
   await field("Email").fill(credentials.email);
   await field("Password").fill(credentials.password);
   await btn("Sign in").click();
-  await btn("New project").click();
+  await btn("Add photo").click();
   await field("Title").fill(title);
+  await p.getByText("More details and gallery settings").click();
   await field("Gallery address").fill(slug);
   await field("Caption").fill(
     "Synthetic fixture for a local publishing rehearsal.",
   );
-  await field("Alt text").fill(
+  await field("Image description").fill(
     "Simulated Orion field with six synthetic reference stars.",
   );
   await field("Objects and aliases").fill("M45 · test");
   await field("Private notes").fill(secret);
   await p.getByLabel(/Display order/).fill("1");
-  await field("Final photo").setInputFiles("tests/fixtures/orion-wide.jpg");
-  await btn("Capture").click();
-  await btn("Add session").click();
+  await field("Choose photo").setInputFiles("tests/fixtures/orion-wide.jpg");
+  await btn("Camera settings").click();
+  await btn("Add night").click();
   await field("Rig").fill("Simulated setup");
   await btn("Add exposure group").click();
   await field("Seconds").fill("60");
@@ -109,7 +110,7 @@ try {
   await btn("Add exposure group").click();
   await field("Seconds").last().fill("120");
   await field("Accepted").last().fill("30");
-  await expect(p.getByText("Integration · 2 h")).toBeVisible();
+  await expect(p.getByText("Total exposure · 2 h")).toBeVisible();
   async function action(button, expected = 200) {
     const wait = p.waitForResponse((r) => r.url().includes("admin/action"));
     await button.click();
@@ -192,7 +193,7 @@ try {
     assert(!upload.ok);
   }
   console.log("Anonymous and non-owner policy checks passed");
-  await expect(p.getByText("Draft saved", { exact: true })).toBeVisible();
+  await expect(p.getByText(/Draft saved/)).toBeVisible();
   await btn("Review").click();
   await p.locator(".studio-preview img").evaluate((img) => img.decode());
   await p.evaluate(() => document.fonts.ready);
@@ -252,6 +253,7 @@ try {
     "Gallery publication, integration, version conflict and media checks passed",
   );
   await btn("Sky Gallery").click();
+  await p.getByText("Advanced · Import a manual alignment").click();
   await field("Solving tool").fill("Synthetic TAN");
   const wcs = JSON.parse(readFileSync("tests/fixtures/fields.json", "utf8"))[
     "orion-wide"
@@ -284,7 +286,7 @@ try {
   await p.getByLabel(/I compared/).check();
   await p.getByLabel(/Include this photo/).check();
   await save();
-  await publish("Publish with sky layer");
+  await publish("Publish to both galleries");
   assert.equal((await visit(media + "atlas.jpg")).status, 200);
   const sky = await (await visit("/gallery/sky")).text();
   assert(sky.includes(media + "atlas.jpg") && !sky.includes(secret));
@@ -309,15 +311,16 @@ try {
     );
   }
   await viewer.close();
-  await btn("Story & image").click();
+  await btn("Photo details").click();
   await p
     .getByRole("textbox", { name: "Caption", exact: true })
     .fill("A revised sample caption");
+  await p.getByText("More details and gallery settings").click();
   await field("Gallery address").fill(slug + "-new");
   assert((await save()).verified_at);
-  await publish("Publish with sky layer");
+  await publish("Publish to both galleries");
   assert([307, 308].includes((await visit("/gallery/" + slug)).status));
-  await btn("Story & image").click();
+  await btn("Photo details").click();
   await field("Replace photo").setInputFiles({
     name: "fake.jpg",
     mimeType: "image/jpeg",
@@ -333,15 +336,17 @@ try {
   assert.equal((await visit(media + "atlas.jpg")).status, 404);
   assert.equal((await visit(media + "display.webp")).status, 404);
   await btn("Review").click();
+  await p.getByText("Past versions and archive").click();
   await action(btn("Restore as draft").first());
-  await publish("Publish with sky layer");
+  await publish("Publish to both galleries");
   assert.equal((await visit(media + "atlas.jpg")).status, 200);
   await btn("Review").click();
   await action(btn("Unpublish"));
   assert.equal((await visit("/gallery/" + slug + "-new")).status, 404);
   assert.equal((await visit(media + "display.webp")).status, 404);
   await btn("Review").click();
-  await action(btn("Archive"));
+  await p.getByText("Past versions and archive").click();
+  await action(btn("Archive photo"));
   await action(btn("Restore project"));
   await btn("Sign out").click();
   await expect(btn("Sign in")).toBeVisible();

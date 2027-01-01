@@ -4,12 +4,14 @@ import { portfolio } from "../../lib/data/portfolio";
 import { db, request, Problem } from "./server";
 import {
   fields,
+  automaticSolver,
   missing,
   integration,
   type Media,
   type Revision,
 } from "./model";
-import { render, digest } from "./media";
+import { render, digest, limit } from "./media";
+import { autoAlign } from "./auto-align";
 import { parseSolution, describe } from "./solution";
 import sharp from "sharp";
 
@@ -30,8 +32,9 @@ const command = z.strictObject({
   mapped: z.boolean().optional(),
   verified: z.boolean().optional(),
   solver: z.string().trim().max(120).optional(),
+  autoMap: z.boolean().optional(),
 });
-async function upload(file: File, jwt: string) {
+async function upload(file: File, jwt: string, autoMap: boolean) {
   const id = randomUUID();
   const { outputs, manifest } = await render(
     Buffer.from(await file.arrayBuffer()),
@@ -40,6 +43,19 @@ async function upload(file: File, jwt: string) {
       "Image processing failed. Use a readable JPEG or PNG under 24 MiB and 50 megapixels, at least 64 px per side.",
     );
   });
+  const result = autoMap
+    ? await autoAlign(outputs["atlas.jpg"]).catch(() => {
+        console.warn(
+          "Automatic alignment unavailable. Keeping the gallery draft.",
+        );
+        return null;
+      })
+    : null;
+  const aligned = result && result.jpeg.length <= limit ? result : null;
+  if (aligned) {
+    outputs["atlas.jpg"] = aligned.jpeg;
+    manifest["atlas.jpg"].digest = digest(aligned.jpeg);
+  }
   for (const [name, bytes] of Object.entries(outputs)) {
     await request("/storage/v1/object/studio/" + id + "/" + name, jwt, {
       method: "POST",
@@ -63,7 +79,13 @@ async function upload(file: File, jwt: string) {
     ...manifest["atlas.jpg"],
     renditions: manifest,
   });
-  return id;
+  let solution = null;
+  if (aligned) {
+    const binding = { id, ...manifest["atlas.jpg"] };
+    const header = JSON.stringify({ asset: binding, wcs: aligned.wcs });
+    solution = await storeSolution(binding, header, automaticSolver, jwt);
+  }
+  return { id, solution };
 }
 async function solve(file: File, asset: string, solver: string, jwt: string) {
   if (file.size > 131072 || !solver)
@@ -87,7 +109,16 @@ async function solve(file: File, asset: string, solver: string, jwt: string) {
     binding.digest !== digest(image)
   )
     throw new Problem("The atlas file has changed. Upload and solve it again.");
-  const header = await file.text();
+  if (solver === automaticSolver)
+    throw new Problem("Enter the name of your alignment tool.");
+  return storeSolution(binding, await file.text(), solver, jwt);
+}
+async function storeSolution(
+  binding: Media,
+  header: string,
+  solver: string,
+  jwt: string,
+) {
   let wcs;
   try {
     wcs = parseSolution(header, binding);
@@ -101,7 +132,7 @@ async function solve(file: File, asset: string, solver: string, jwt: string) {
     );
   }
   const [solution] = await db<{ id: string }[]>("sky_solutions", jwt, {
-    asset_id: asset,
+    asset_id: binding.id,
     solver,
     header,
     wcs,
@@ -140,15 +171,17 @@ export async function commit(form: FormData, jwt: string) {
         throw new Problem(
           "Save the new photo first, then solve its atlas JPEG.",
         );
-      asset = await upload(photo, jwt);
-      solution = null;
+      const uploaded = await upload(photo, jwt, c.autoMap ?? true);
+      asset = uploaded.id;
+      solution = uploaded.solution;
     }
     if (header) {
       if (!asset) throw new Problem("Save a photo first.");
       solution = await solve(header, asset, c.solver ?? "", jwt);
     }
-    const verified = !!solution && !header && !photo && !!c.verified;
-    const mapped = !!c.mapped && verified;
+    // For replacements, only a fresh server-side match can enable the layer.
+    const verified = !!solution && !header && (!!photo || !!c.verified);
+    const mapped = verified && (!!photo || !!c.mapped);
     if (c.mapped && !verified && !photo && !header)
       throw new Problem("Check the alignment before enabling the sky layer.");
     payload = {

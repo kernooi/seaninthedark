@@ -21,7 +21,13 @@ After resampling, catalogue stars from the held-out group were checked against l
 
 Coverage uses the union of the displayed photographic footprints on the full sphere, regardless of zoom, layer visibility or survey availability. Straight TAN edges lie on great circles. The calculation clips each new polygon against earlier footprints, sums solid angles of the remaining triangles, and divides by 4π. These six frames are disjoint. Independent numerical integration of their gnomonic area elements gave 218.33 square degrees, about 0.53% of the sky. This is an estimate based on the calibrated, slightly trimmed frames.
 
-## Importing a Studio solution
+## Automatic Studio alignment
+
+On a new upload Studio compares bright points in the map JPEG against a [server-side HYG index](../data/README.md). It groups candidate triangles by position, scale and orientation, fits a tangent projection, then estimates radial and tangential lens distortion. The search targets roughly 2–20 degree diagonal fields. One third of detections are reserved for checking the result. At least eight additional matches must span all four quadrants with a median error of at most one pixel, with a higher minimum for crowded images. This is a consistency check using the same catalogue.
+
+Only a successful check produces a corrected map JPEG and a solution bound to its digest. Publication stays separate. Small fields, panoramas, strong distortion and images with few visible stars may remain gallery-only. Run the automatic alignment tests with `corepack pnpm exec vitest run tests/unit/auto.test.ts`.
+
+## Importing a Studio solution manually
 
 The owner downloads the exact fixed JPEG that Studio generated after orientation and sRGB conversion. Use a local plate solver on that file. Import extracted primary header cards (lines or 80 characters each) or a JSON object with the same uppercase keywords. For a bound JSON import provide `{"asset":{"id":"…","width":1620,"height":1080,"digest":"…"},"wcs":{…}}` using the actual JPEG ID and SHA-256. A standalone header without binding is associated with the saved asset on import. The server reads that JPEG again and checks the stored dimensions and digest. It cannot detect a solution from a different image of the same dimensions without external binding or visual comparison.
 

@@ -46,7 +46,7 @@ export async function request(
     const text = await res.text();
     if (text.includes("Stale version"))
       throw new Problem(
-        "Another tab saved a change. Copy your edits and reload before saving again.",
+        "Another tab changed or deleted this photo. Copy any edits and reload before trying again.",
         409,
       );
     if (text.includes("Slug in use"))
@@ -97,7 +97,7 @@ export async function owner(token?: string) {
   }
 }
 export async function snapshot(jwt: string): Promise<Snapshot> {
-  const [projects, revisions, media, solutions] = await Promise.all([
+  const [projects, revisions, media, solutions, pending] = await Promise.all([
     db<Snapshot["projects"]>(
       "projects?select=id,version,draft_id,live_id,archived_at,updated_at&order=updated_at.desc",
       jwt,
@@ -111,6 +111,16 @@ export async function snapshot(jwt: string): Promise<Snapshot> {
       "sky_solutions?select=id,asset_id,solver,wcs,geometry",
       jwt,
     ),
+    db<{ asset_id: string }[]>(
+      "studio_file_deletions?select=asset_id&limit=1",
+      jwt,
+    ),
   ]);
-  return { projects, revisions, media, solutions };
+  return {
+    projects,
+    revisions,
+    media,
+    solutions,
+    pendingDeletion: pending.length > 0,
+  };
 }

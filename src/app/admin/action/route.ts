@@ -9,6 +9,7 @@ import {
   snapshot,
 } from "@/features/studio/server";
 import { commit } from "@/features/studio/commit";
+import { deletePhoto, finishDeletions } from "@/features/studio/delete";
 import { limit } from "@/features/studio/media";
 
 const attempts = new Map<string, { until: number; count: number }>();
@@ -87,7 +88,16 @@ export async function POST(req: Request) {
         401,
       );
     rate("save", 60);
-    await commit(await req.formData(), jwt);
+    if (kind === "delete" || kind === "finish-deletions") {
+      if (kind === "delete") await deletePhoto(await req.formData(), jwt);
+      // The photo is gone once the transaction commits. Keep the retry
+      // notice visible until Storage confirms all queued files are gone.
+      await finishDeletions(jwt).catch(() => {
+        console.warn("Studio file cleanup pending.");
+      });
+    } else {
+      await commit(await req.formData(), jwt);
+    }
     return reply(await snapshot(jwt));
   } catch (e) {
     if (e instanceof Problem) return reply({ error: e.message }, e.status);

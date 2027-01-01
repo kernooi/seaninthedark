@@ -657,12 +657,21 @@ model projects {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model site_owners {
-  user_id      String         @id @db.Uuid
-  active       Boolean        @unique(map: "one_active_owner", where: raw("active")) @default(true)
-  created_at   DateTime       @default(now()) @db.Timestamptz(6)
-  media_assets media_assets[]
-  projects     projects[]
-  users        users          @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+  studio_file_deletions studio_file_deletions[]
+  user_id               String                  @id @db.Uuid
+  active                Boolean                 @unique(map: "one_active_owner", where: raw("active")) @default(true)
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  media_assets          media_assets[]
+  projects              projects[]
+  users                 users                   @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@schema("public")
+}
+
+model studio_file_deletions {
+  asset_id    String      @id @db.Uuid
+  owner_id    String      @db.Uuid
+  site_owners site_owners @relation(fields: [owner_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
 
   @@schema("public")
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Tan } from "../../lib/astronomy/tan";
+export const automaticSolver = "Studio automatic (HYG 4.1)";
 
 const text = z.string().trim();
 const group = z
@@ -103,6 +104,7 @@ export type Entry = {
   updated_at: string;
 };
 export type Snapshot = {
+  pendingDeletion: boolean;
   projects: Entry[];
   revisions: Revision[];
   media: Media[];

@@ -1,9 +1,19 @@
 "use client";
+import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect, type FormEvent } from "react";
-import { Plus, ArrowUpRight, LogOut, Save, Orbit, Check } from "lucide-react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
+import {
+  Plus,
+  ArrowUpRight,
+  UploadCloud,
+  Save,
+  Orbit,
+  Check,
+  Trash2,
+} from "lucide-react";
 import {
   blank,
+  automaticSolver,
   fields,
   missing,
   integration,
@@ -14,6 +24,7 @@ import {
   type Revision,
 } from "@/features/studio/model";
 
+import { Brand, Workspace, type Original } from "./workspace";
 async function post(data: FormData, op = "edit") {
   const r = await fetch("/admin/action?op=" + op, {
     method: "POST",
@@ -38,12 +49,13 @@ function Login() {
     }
   }
   return (
-    <section className="studio wrap login">
+    <section className="studio login">
       <form onSubmit={login}>
-        <div className="eyebrow">Sean in the Dark · Private</div>
+        <Brand />
         <h1>
-          Photo <em>Studio</em>
+          Welcome <em>back</em>
         </h1>
+        <p>Sign in to manage your photographs.</p>
         <label>
           Email
           <input type="email" autoComplete="username" name="email" required />
@@ -61,6 +73,7 @@ function Login() {
         <button className="btn primary" disabled={working}>
           {working ? "Signing in…" : "Sign in"} <ArrowUpRight />
         </button>
+        <Link href="/">← Back to website</Link>
       </form>
       <Image
         src="/photos/pleiades.webp"
@@ -73,9 +86,83 @@ function Login() {
     </section>
   );
 }
-const tabs = ["Story & image", "Capture", "Sky Gallery", "Review"];
+const tabs = ["Photo details", "Camera settings", "Sky Gallery", "Review"];
+function LocalPreview({ url }: { url: string }) {
+  return (
+    <Image
+      src={url}
+      alt="Selected photo"
+      width={800}
+      height={500}
+      unoptimized
+    />
+  );
+}
 function idOf(d: Revision | undefined) {
   return d?.data.title || "Untitled photograph";
+}
+function DeletePhoto({
+  title,
+  live,
+  busy,
+  onDelete,
+}: {
+  title: string;
+  live: boolean;
+  busy: boolean;
+  onDelete: () => Promise<void>;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        className="delete-trigger"
+        disabled={busy}
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Trash2 />
+        Delete photo
+      </button>
+      <dialog
+        ref={dialog}
+        className="delete-dialog"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-details"
+      >
+        <Trash2 />
+        <h3 id="delete-title">Delete “{title}” permanently?</h3>
+        <div id="delete-details">
+          {live && (
+            <p>
+              This will take the published photo off your website immediately.
+            </p>
+          )}
+          <p>
+            This deletes the original upload, past versions, notes, gallery
+            links and sky placement. Files used by other photos are kept.
+          </p>
+          <p>
+            <strong>You can’t undo this.</strong> You won’t be able to restore
+            the photo from Archived.
+          </p>
+        </div>
+        <div className="studio-line">
+          <button className="btn" onClick={() => dialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            className="btn delete-confirm"
+            onClick={() => {
+              dialog.current?.close();
+              void onDelete();
+            }}
+          >
+            Delete permanently
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
 }
 function Editor({
   state,
@@ -84,31 +171,44 @@ function Editor({
   startingTab,
   done,
   updateDirty,
+  busy,
+  setBusy,
 }: {
   state: Snapshot;
   entry?: Entry;
   fresh: boolean;
   startingTab: number;
   done: (s: Snapshot, id: string, msg: string, tab: number) => void;
+  busy: boolean;
+  setBusy: (value: boolean) => void;
   updateDirty: (value: boolean) => void;
 }) {
   const history = state.revisions.filter((r) => r.project_id === entry?.id);
   const draft = history.find((r) => r.id === entry?.draft_id);
   const media = state.media.find((m) => m.id === draft?.asset_id);
   const solution = state.solutions.find((s) => s.id === draft?.solution_id);
+  const automatic = solution?.solver === automaticSolver;
+  const [autoMap, setAutoMap] = useState(true);
   const [data, setData] = useState<Fields>(() =>
     draft ? fields.strip().parse(draft.data) : blank,
   );
   const [tab, setTab] = useState(startingTab),
-    [file, setFile] = useState<File>(),
+    [upload, setUpload] = useState<{ file: File; url: string }>(),
     [header, setHeader] = useState<File>(),
-    [solver, setSolver] = useState(solution?.solver ?? "");
+    [solver, setSolver] = useState(automatic ? "" : (solution?.solver ?? ""));
+  const file = upload?.file;
+  useEffect(
+    () => () => {
+      if (upload) URL.revokeObjectURL(upload.url);
+    },
+    [upload],
+  );
   const [mapped, setMapped] = useState(!!draft?.mapped),
     [verified, setVerified] = useState(!!draft?.verified_at);
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
     [phone, setPhone] = useState(false);
   const [dirty, change] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [project] = useState(() => entry?.id ?? crypto.randomUUID());
   const path = "/media/" + media?.id + "/";
   function mark() {
@@ -126,7 +226,7 @@ function Editor({
     );
   }
   const seconds = integration(data.sessions);
-  async function send(op: string, revision = entry?.draft_id) {
+  async function send(op: string, revision = entry?.draft_id, nextTab = tab) {
     if (busy) return;
     if (
       ["archive", "withdraw", "discard", "restore"].includes(op) &&
@@ -140,6 +240,7 @@ function Editor({
     )
       return;
     setBusy(true);
+    window.scrollTo(0, 0);
     setError("");
     try {
       const form = new FormData();
@@ -152,6 +253,7 @@ function Editor({
           revision,
           data,
           solver,
+          autoMap,
           mapped,
           verified,
         }),
@@ -168,23 +270,72 @@ function Editor({
         archive: "Archived",
         reopen: "Returned to drafts",
       };
-      done(result, project, messages[op], tab);
+      if (op === "save" && file && autoMap) {
+        const saved = result.projects.find((p) => p.id === project);
+        messages.save = result.revisions.find((r) => r.id === saved?.draft_id)
+          ?.mapped
+          ? "Draft saved. Stars matched and Sky Gallery is ready."
+          : "Draft saved. No reliable star match. You can still publish in the gallery.";
+      }
+      done(result, project, messages[op], nextTab);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
-  const errors = missing(data, !!media);
+  const errors = missing(
+    fields.safeParse(data).data ?? data,
+    !!media || !!file,
+  );
   const archived = entry?.archived_at;
+  const remove = entry && (
+    <DeletePhoto
+      title={idOf(draft)}
+      live={!!entry.live_id}
+      busy={busy}
+      onDelete={async () => {
+        if (busy) return;
+        setDeleting(true);
+        setBusy(true);
+        setError("");
+        window.scrollTo(0, 0);
+        try {
+          const form = new FormData();
+          form.set("project", entry.id);
+          form.set("version", String(entry.version));
+          form.set("confirmation", "permanent");
+          const next = await post(form, "delete");
+          done(
+            next,
+            "",
+            next.pendingDeletion ? "" : "Photo permanently deleted.",
+            0,
+          );
+        } catch (e) {
+          setError((e as Error).message);
+        } finally {
+          setDeleting(false);
+          setBusy(false);
+        }
+      }}
+    />
+  );
   if (archived)
     return (
       <div>
         <h2>{idOf(draft)}</h2>
-        <p>This project is archived. Its history is private.</p>
-        <button className="btn" onClick={() => send("reopen")}>
-          Restore project
-        </button>
+        <p>This photo is archived. Restore it to continue editing privately.</p>
+        <div className="studio-line archive-actions">
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() => send("reopen")}
+          >
+            {deleting ? "Deleting…" : "Restore project"}
+          </button>
+          {remove}
+        </div>
         {error && <p role="alert">{error}</p>}
       </div>
     );
@@ -198,7 +349,13 @@ function Editor({
           onClick={() => send("save")}
         >
           <Save />
-          {busy ? "Working…" : "Save draft"}
+          {deleting
+            ? "Deleting…"
+            : busy
+              ? file && autoMap
+                ? "Matching stars…"
+                : "Working…"
+              : "Save draft"}
         </button>
       </div>
       <div className="studio-line">
@@ -208,7 +365,7 @@ function Editor({
             : entry?.live_id
               ? entry.live_id === entry.draft_id
                 ? "Published"
-                : "Draft · Earlier revision is live"
+                : "Private edits · Previous version still live"
               : "Private draft"}
         </p>
         {entry?.live_id && (
@@ -223,6 +380,7 @@ function Editor({
             View live ↗
           </a>
         )}
+        {remove}
       </div>
       <div className="studio-tabs">
         {tabs.map((t, i) => (
@@ -231,10 +389,12 @@ function Editor({
             aria-pressed={tab === i}
             onClick={() => {
               setTab(i);
+              window.scrollTo(0, 0);
               setError("");
             }}
           >
             {t}
+            {(i === 1 || i === 2) && <small aria-hidden="true">Optional</small>}
           </button>
         ))}
       </div>
@@ -242,71 +402,14 @@ function Editor({
       <fieldset disabled={busy}>
         {tab === 0 && (
           <>
-            <div className="studio-grid">
-              <label>
-                Title
-                <input
-                  value={data.title}
-                  onChange={(e) => {
-                    const title = e.target.value;
-                    mark();
-                    setData({
-                      ...data,
-                      title,
-                      slug:
-                        (!draft && !data.slug) ||
-                        (!draft && data.slug === toSlug(data.title))
-                          ? toSlug(title)
-                          : data.slug,
-                    });
-                  }}
-                />
-              </label>
-              <label>
-                Gallery address
-                <input
-                  placeholder="pleiades"
-                  value={data.slug}
-                  onChange={(e) => update("slug", e.target.value)}
-                />
-              </label>
-            </div>
-            <label>
-              Caption
-              <textarea
-                rows={2}
-                value={data.caption}
-                onChange={(e) => update("caption", e.target.value)}
-              />
-            </label>
-            <div className="studio-grid">
-              <label>
-                Objects and aliases
-                <input
-                  placeholder="M45 · Seven Sisters · Taurus"
-                  value={data.tags}
-                  onChange={(e) => update("tags", e.target.value)}
-                />
-              </label>
-              <label>
-                Category
-                <input
-                  placeholder="Star clusters"
-                  value={data.category}
-                  onChange={(e) => update("category", e.target.value)}
-                />
-              </label>
-            </div>
-            <label>
-              Story and processing notes
-              <textarea
-                rows={4}
-                value={data.story}
-                onChange={(e) => update("story", e.target.value)}
-              />
-            </label>
+            <p>
+              Choose a photo and fill in the three fields below. Save a private
+              draft when you’re ready.
+            </p>
             <div className="studio-image">
-              {media && (
+              {upload ? (
+                <LocalPreview url={upload.url} />
+              ) : media ? (
                 <Image
                   unoptimized
                   src={path + "small.webp?preview"}
@@ -314,16 +417,23 @@ function Editor({
                   width={media.width}
                   height={media.height}
                 />
+              ) : (
+                <UploadCloud />
               )}
               <div>
                 <label>
-                  {media ? "Replace photo" : "Final photo"}
+                  {media ? "Replace photo" : "Choose photo"}
                   <input
                     type="file"
                     accept="image/jpeg,image/png"
                     onChange={(e) => {
+                      if (!e.target.files?.length) return;
                       mark();
-                      setFile(e.target.files?.[0]);
+                      const selected = e.target.files[0];
+                      setUpload({
+                        file: selected,
+                        url: URL.createObjectURL(selected),
+                      });
                       setHeader(undefined);
                       setVerified(false);
                       setMapped(false);
@@ -332,50 +442,161 @@ function Editor({
                 </label>
                 <small>
                   {file
-                    ? file.name +
-                      " · Save this draft before solving the new photo."
-                    : "JPEG or PNG · 24 MiB and 50 MP maximum. A replacement needs a new sky alignment."}
+                    ? file.name + " · Ready to save"
+                    : "JPEG or PNG · Up to 24 MB and 50 megapixels."}
                 </small>
               </div>
             </div>
+
+            {file && (
+              <label className="studio-check">
+                <input
+                  type="checkbox"
+                  checked={autoMap}
+                  onChange={(e) => setAutoMap(e.target.checked)}
+                />{" "}
+                Automatically place this photo in Sky Gallery if the stars match
+              </label>
+            )}
             <label>
-              Alt text
+              Title
+              <input
+                maxLength={120}
+                placeholder="The Pleiades"
+                value={data.title}
+                onChange={(e) => {
+                  const title = e.target.value;
+                  mark();
+                  setData({
+                    ...data,
+                    title,
+                    slug:
+                      !data.slug ||
+                      (!entry?.live_id &&
+                        !draft?.data.slug &&
+                        data.slug === toSlug(data.title))
+                        ? toSlug(title)
+                        : data.slug,
+                  });
+                }}
+              />
+            </label>
+            <label>
+              Caption
               <textarea
                 rows={2}
+                placeholder="A short introduction for gallery visitors"
+                maxLength={320}
+                value={data.caption}
+                onChange={(e) => update("caption", e.target.value)}
+              />
+            </label>
+            <label>
+              Image description
+              <textarea
+                rows={2}
+                maxLength={600}
+                placeholder="Blue stars surrounded by wisps of silver dust"
                 value={data.alt}
                 onChange={(e) => update("alt", e.target.value)}
               />
             </label>
-            <div className="studio-grid">
-              <label>
-                Photo credit
-                <input
-                  value={data.credit}
-                  onChange={(e) => update("credit", e.target.value)}
-                />
-              </label>
-              <label>
-                Display order
-                <input
-                  type="number"
-                  min="0"
-                  max="9999"
-                  value={data.order}
-                  onChange={(e) => update("order", Number(e.target.value))}
-                />
+            <small className="studio-hint">
+              Describe what’s visible for people using screen readers.
+            </small>
+            <details className="studio-options">
+              <summary>More details and gallery settings</summary>
+              <div>
+                <label>
+                  Gallery address
+                  <input
+                    placeholder="pleiades"
+                    maxLength={80}
+                    value={data.slug}
+                    onChange={(e) => update("slug", e.target.value)}
+                  />
+                </label>
                 <small>
-                  Lower numbers come first. The first six appear on Home.
-                  Existing photographs rank 50.
+                  Public link · /gallery/{data.slug || "your-photo-title"}
                 </small>
-              </label>
+                <div className="studio-grid">
+                  <label>
+                    Objects and aliases
+                    <input
+                      placeholder="M45 · Seven Sisters · Taurus"
+                      value={data.tags}
+                      onChange={(e) => update("tags", e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Category
+                    <input
+                      placeholder="Star clusters"
+                      value={data.category}
+                      onChange={(e) => update("category", e.target.value)}
+                    />
+                  </label>
+                </div>
+                <label>
+                  Story and processing notes
+                  <textarea
+                    rows={4}
+                    value={data.story}
+                    onChange={(e) => update("story", e.target.value)}
+                  />
+                </label>
+                <div className="studio-grid">
+                  <label>
+                    Photo credit
+                    <input
+                      value={data.credit}
+                      onChange={(e) => update("credit", e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Display order
+                    <input
+                      type="number"
+                      min="0"
+                      max="9999"
+                      value={data.order}
+                      onChange={(e) => update("order", Number(e.target.value))}
+                    />
+                    <small>
+                      Lower numbers come first. The first six appear on Home.
+                      Existing photographs rank 50.
+                    </small>
+                  </label>
+                </div>
+                <label>
+                  Private notes
+                  <textarea
+                    value={data.notes}
+                    onChange={(e) => update("notes", e.target.value)}
+                  />
+                </label>
+              </div>
+            </details>
+            <div className="studio-line">
+              <small>
+                {errors.length
+                  ? "You can finish this later."
+                  : "Ready to review."}
+              </small>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  if (dirty && !errors.length)
+                    return send("save", entry?.draft_id, 3);
+                  setTab(3);
+                  setError("");
+                  window.scrollTo(0, 0);
+                }}
+              >
+                {dirty && !errors.length ? "Save and review" : "Review photo"}{" "}
+                <ArrowUpRight />
+              </button>
             </div>
-            <label>
-              Private notes
-              <textarea
-                value={data.notes}
-                onChange={(e) => update("notes", e.target.value)}
-              />
-            </label>
           </>
         )}
         {tab === 1 && (
@@ -383,12 +604,14 @@ function Editor({
             <div className="studio-line">
               <h3>Imaging sessions</h3>
               <p>
-                Integration · {seconds === null ? "Unknown" : duration(seconds)}
+                Total exposure ·{" "}
+                {seconds === null ? "Unknown" : duration(seconds)}
               </p>
             </div>
             <p>
-              Enter accepted light frames only. Leave a night without groups if
-              its exposure time is unknown.
+              Optional. Add a night to record your equipment and calculate total
+              exposure time. Accepted means the frames you kept. Seconds is the
+              length of each frame.
             </p>
             {data.sessions.map((s, i) => (
               <div key={i} className="studio-session">
@@ -503,70 +726,100 @@ function Editor({
               }
             >
               <Plus />
-              Add session
+              Add night
             </button>
           </>
         )}
         {tab === 2 && (
           <>
-            <h3>Align with DSS2</h3>
+            <h3>Sky Gallery</h3>
             {!media || file ? (
               <p>
-                Save a draft with a photo to prepare the exact JPEG for plate
-                solving.
+                {file && !autoMap
+                  ? "You chose gallery only. Turn on automatic placement in Photo details to match the stars."
+                  : "When you save a new photo, Studio looks for matching stars and works out its position, size and rotation. You can skip this tab."}
               </p>
             ) : (
               <>
-                <p>
-                  Download this {media.width} × {media.height} JPEG and solve it
-                  locally without resizing, rotating or cropping. Import an
-                  undistorted ICRS TAN header in degrees.
-                </p>
-                <a
-                  className="btn"
-                  href={path + "atlas.jpg?preview"}
-                  download={media.id + ".jpg"}
-                >
-                  Download image to plate solve
-                </a>
-                <div className="studio-grid">
-                  <label>
-                    Solving tool
-                    <input
-                      value={solver}
-                      onChange={(e) => {
-                        mark();
-                        setSolver(e.target.value);
-                      }}
-                      placeholder="Siril or ASTAP"
-                    />
-                  </label>
-                  <label>
-                    Solution file
-                    <input
-                      type="file"
-                      accept=".json,.txt,.wcs,.hdr,.head"
-                      onChange={(e) => {
-                        mark();
-                        setHeader(e.target.files?.[0]);
-                        setVerified(false);
-                        setMapped(false);
-                      }}
-                    />
-                  </label>
-                </div>
+                {!header &&
+                  (!solution ? (
+                    <p>
+                      There’s no verified position for this photo. You can
+                      publish it in the gallery, or replace it with a sharper
+                      image to try again.
+                    </p>
+                  ) : automatic ? (
+                    <p>
+                      Studio matched the stars and checked the alignment
+                      automatically. Publish when you’re ready.
+                    </p>
+                  ) : null)}
+                <details className="studio-options">
+                  <summary>Advanced · Import a manual alignment</summary>
+                  <div>
+                    <p>
+                      Download the image below. Open it in a tool like Siril or
+                      ASTAP and use plate solving to identify the stars. Upload
+                      the resulting coordinate file here and save the draft.
+                    </p>
+                    <a
+                      className="btn"
+                      href={path + "atlas.jpg?preview"}
+                      download={media.id + ".jpg"}
+                    >
+                      Download image for alignment
+                    </a>
+                    <div className="studio-grid">
+                      <label>
+                        Solving tool
+                        <input
+                          value={solver}
+                          onChange={(e) => {
+                            mark();
+                            setSolver(e.target.value);
+                          }}
+                          placeholder="Siril or ASTAP"
+                        />
+                      </label>
+                      <label>
+                        Solution file
+                        <input
+                          type="file"
+                          accept=".json,.txt,.wcs,.hdr,.head"
+                          onChange={(e) => {
+                            mark();
+                            setHeader(e.target.files?.[0]);
+                            setVerified(false);
+                            setMapped(false);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <details>
+                      <summary>Alignment file requirements</summary>
+                      <p>
+                        Use the original {media.width} × {media.height} download
+                        without cropping or rotating. Export an undistorted ICRS
+                        TAN header in degrees, up to 128 KiB.
+                      </p>
+                    </details>
+                  </div>
+                </details>{" "}
                 {header ? (
                   <p>Save the draft to check {header.name}.</p>
                 ) : solution && draft ? (
                   <>
-                    <p>
-                      Centre {solution.geometry.center.ra.toFixed(4)}° /{" "}
-                      {solution.geometry.center.dec.toFixed(4)}° · Field{" "}
-                      {solution.geometry.width.toFixed(2)}° ×{" "}
-                      {solution.geometry.height.toFixed(2)}° · Up{" "}
-                      {solution.geometry.angle.toFixed(1)}° east of north ·{" "}
-                      {solution.wcs.det < 0 ? "Normal" : "Mirrored"} parity
-                    </p>
+                    <details>
+                      <summary>Position and scale</summary>
+                      <p>
+                        Centre {solution.geometry.center.ra.toFixed(4)}° /{" "}
+                        {solution.geometry.center.dec.toFixed(4)}° · Field{" "}
+                        {solution.geometry.width.toFixed(2)}° ×{" "}
+                        {solution.geometry.height.toFixed(2)}° · Up{" "}
+                        {solution.geometry.angle.toFixed(1)}° east of north ·{" "}
+                        {solution.wcs.det < 0 ? "Normal" : "Mirrored"} parity
+                      </p>
+                    </details>
                     <a
                       href={"/admin/map/" + draft.id}
                       target="_blank"
@@ -576,19 +829,21 @@ function Editor({
                       <Orbit />
                       Compare with DSS2 <ArrowUpRight />
                     </a>
-                    <label className="studio-check">
-                      <input
-                        type="checkbox"
-                        checked={verified}
-                        onChange={(e) => {
-                          mark();
-                          setVerified(e.target.checked);
-                          if (!e.target.checked) setMapped(false);
-                        }}
-                      />
-                      I compared the centre and all four corners at different
-                      opacities and confirm the stars align.
-                    </label>
+                    {!automatic && (
+                      <label className="studio-check">
+                        <input
+                          type="checkbox"
+                          checked={verified}
+                          onChange={(e) => {
+                            mark();
+                            setVerified(e.target.checked);
+                            if (!e.target.checked) setMapped(false);
+                          }}
+                        />
+                        I compared the centre and all four corners at different
+                        opacities and confirm the stars align.
+                      </label>
+                    )}
                     <label className="studio-check">
                       <input
                         type="checkbox"
@@ -602,9 +857,7 @@ function Editor({
                       Include this photo in Sky Gallery
                     </label>
                   </>
-                ) : (
-                  <p>Gallery only. You can publish before adding a solution.</p>
-                )}
+                ) : null}
               </>
             )}
           </>
@@ -619,19 +872,23 @@ function Editor({
             </div>
             {dirty && (
               <p>
-                Save changes before publishing. The preview shows the last saved
-                image.
+                Save your draft before publishing. Your changes are still
+                private.
               </p>
             )}
             <div className={"studio-preview " + (phone ? "is-phone" : "")}>
-              {media && (
-                <Image
-                  src={path + "display.webp?preview"}
-                  width={media.width}
-                  height={media.height}
-                  alt={data.alt}
-                  unoptimized
-                />
+              {upload ? (
+                <LocalPreview url={upload.url} />
+              ) : (
+                media && (
+                  <Image
+                    src={path + "display.webp?preview"}
+                    width={media.width}
+                    height={media.height}
+                    alt={data.alt}
+                    unoptimized
+                  />
+                )
               )}
               <div>
                 <span className="eyebrow">{data.tags}</span>
@@ -642,10 +899,45 @@ function Editor({
                 </small>
               </div>
             </div>
-            {errors.map((msg) => (
-              <p key={msg}>{msg}</p>
-            ))}
-            {media && (
+            {errors.length > 0 && (
+              <div className="studio-todo">
+                <strong>Before you publish</strong>
+                {errors.map((msg) => (
+                  <p key={msg}>{msg}</p>
+                ))}
+                <button
+                  onClick={() => {
+                    setTab(0);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  Finish photo details →
+                </button>
+              </div>
+            )}
+            {automatic && verified && !file && !header && (
+              <div className="studio-line">
+                <label className="studio-check">
+                  <input
+                    type="checkbox"
+                    checked={mapped}
+                    onChange={(e) => {
+                      mark();
+                      setMapped(e.target.checked);
+                    }}
+                  />
+                  Include in Sky Gallery
+                </label>
+                <a
+                  target="_blank"
+                  rel="noreferrer"
+                  href={"/admin/map/" + draft?.id}
+                >
+                  Preview on map ↗
+                </a>
+              </div>
+            )}
+            {media && !file && (
               <details>
                 <summary>Check social crop</summary>
                 <Image
@@ -662,9 +954,13 @@ function Editor({
               </details>
             )}
             <p>
-              {mapped
-                ? "This publishes the verified sky layer and the gallery story."
-                : "Only the gallery story and photo will be public. Any earlier sky layer will be removed."}
+              {file && autoMap
+                ? "Save the draft to check for a sky match."
+                : mapped
+                  ? "This photo will appear in both Gallery and Sky Gallery."
+                  : history.find((r) => r.id === entry?.live_id)?.mapped
+                    ? "Publishing will remove the previous sky map placement. The photo will stay in the gallery."
+                    : "Your photo will appear in the gallery. You can add it to the sky map later."}
             </p>
             <div className="row flex-wrap">
               <button
@@ -678,7 +974,7 @@ function Editor({
                 onClick={() => send("publish")}
               >
                 <Check />
-                {mapped ? "Publish with sky layer" : "Publish gallery only"}
+                {mapped ? "Publish to both galleries" : "Publish gallery only"}
               </button>
               {entry?.live_id && (
                 <button
@@ -692,47 +988,51 @@ function Editor({
             </div>
             {entry && (
               <>
-                <h3>Revision history</h3>
-                {history.map((r, i) => (
-                  <div className="studio-line" key={r.id}>
-                    <span>
-                      {history.length - i} · {idOf(r)} ·{" "}
-                      {new Date(r.created_at)
-                        .toISOString()
-                        .slice(0, 16)
-                        .replace("T", " ")}{" "}
-                      UTC {r.id === entry.live_id ? "· Live" : ""}
-                    </span>
-                    {r.id === entry.draft_id ? (
-                      <small>Current</small>
-                    ) : (
+                <details className="studio-options">
+                  <summary>Past versions and archive</summary>
+                  <div>
+                    {history.map((r, i) => (
+                      <div className="studio-line" key={r.id}>
+                        <span>
+                          {history.length - i} · {idOf(r)} ·{" "}
+                          {new Date(r.created_at)
+                            .toISOString()
+                            .slice(0, 16)
+                            .replace("T", " ")}{" "}
+                          UTC {r.id === entry.live_id ? "· Live" : ""}
+                        </span>
+                        {r.id === entry.draft_id ? (
+                          <small>Current</small>
+                        ) : (
+                          <button
+                            disabled={dirty}
+                            onClick={() => send("restore", r.id)}
+                          >
+                            Restore as draft
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <div className="row flex-wrap">
+                      {entry.live_id && entry.draft_id !== entry.live_id && (
+                        <button
+                          className="btn"
+                          disabled={dirty}
+                          onClick={() => send("discard")}
+                        >
+                          Discard draft
+                        </button>
+                      )}
                       <button
+                        className="btn"
                         disabled={dirty}
-                        onClick={() => send("restore", r.id)}
+                        onClick={() => send("archive")}
                       >
-                        Restore as draft
+                        Archive photo
                       </button>
-                    )}
+                    </div>
                   </div>
-                ))}
-                <div className="row flex-wrap">
-                  {entry.live_id && entry.draft_id !== entry.live_id && (
-                    <button
-                      className="btn"
-                      disabled={dirty}
-                      onClick={() => send("discard")}
-                    >
-                      Discard draft
-                    </button>
-                  )}
-                  <button
-                    className="btn"
-                    disabled={dirty}
-                    onClick={() => send("archive")}
-                  >
-                    Archive
-                  </button>
-                </div>
+                </details>
               </>
             )}
           </>
@@ -745,9 +1045,17 @@ function toSlug(s: string) {
   return s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 80)
     .replace(/^-|-$/g, "");
 }
-export default function Studio({ initial }: { initial: Snapshot | null }) {
+export default function Studio({
+  initial,
+  originals,
+}: {
+  initial: Snapshot | null;
+  originals: Original[];
+}) {
+  const [busy, setBusy] = useState(false);
   const [startingTab, startAt] = useState(0);
   const [state, setState] = useState(initial),
     [id, select] = useState(""),
@@ -779,103 +1087,106 @@ export default function Studio({ initial }: { initial: Snapshot | null }) {
   if (!state) return <Login />;
   const entry = state.projects.find((p) => p.id === id);
   const choose = (value: string) => {
-    if (value === id) return;
+    if (busy) return false;
+    if (value === id) return true;
     if (!dirty || confirm("Leave without saving your changes?")) {
       setDirty(false);
       startAt(0);
       notify("");
       select(value);
+      window.scrollTo(0, 0);
+      return true;
     }
+    return false;
   };
   return (
-    <section className="wrap studio dashboard">
-      <div className="studio-line">
-        <div>
-          <div className="eyebrow">Owner access</div>
-          <h1>
-            Photo <em>Studio</em>
-          </h1>
-        </div>
-        <button
-          className="row"
-          onClick={async () => {
-            if (dirty && !confirm("Sign out without saving?")) return;
-            await post(new FormData(), "logout");
-            location.replace("/admin");
-          }}
-        >
-          <LogOut />
-          Sign out
-        </button>
-      </div>
-      <div className="studio-workspace">
-        <div className="studio-library">
-          <button className="btn" onClick={() => choose("new")}>
-            <Plus />
-            New project
-          </button>
-          {state.projects.map((p) => {
-            const d = state.revisions.find((r) => r.id === p.draft_id);
-            return (
-              <button
-                key={p.id}
-                aria-pressed={p.id === id}
-                onClick={() => choose(p.id)}
-              >
-                {idOf(d)}
-                <small>
-                  {p.archived_at
-                    ? "Archived"
-                    : p.live_id === p.draft_id
-                      ? "Published"
-                      : p.live_id
-                        ? "Unpublished changes"
-                        : "Draft"}
-                  {!d?.data.alt ? " · Missing alt text" : ""}
-                  {d?.solution_id && !d.verified_at ? " · Check alignment" : ""}
-                </small>
-              </button>
-            );
-          })}
-        </div>
-        <div>
+    <Workspace
+      notice={
+        !id && (
+          <>
+            {message && (
+              <p className="studio-message" role="status">
+                {message}
+              </p>
+            )}
+            {state.pendingDeletion && (
+              <div className="studio-line studio-message" role="alert">
+                <p>
+                  Photo removed from Studio. Some files still need to be deleted
+                  from storage.
+                </p>
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const next = await post(
+                        new FormData(),
+                        "finish-deletions",
+                      );
+                      setState(next);
+                      notify(
+                        next.pendingDeletion
+                          ? "File cleanup is incomplete. Please retry."
+                          : "File deletion complete.",
+                      );
+                    } catch (e) {
+                      notify((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {busy ? "Deleting…" : "Retry file deletion"}
+                </button>
+              </div>
+            )}
+          </>
+        )
+      }
+      state={state}
+      originals={originals}
+      choose={choose}
+      busy={busy}
+      logout={async () => {
+        if (dirty && !confirm("Sign out without saving?")) return;
+        try {
+          await post(new FormData(), "logout");
+          setDirty(false);
+          setState(null);
+        } catch {
+          alert("Could not sign out. Please try again.");
+        }
+      }}
+    >
+      {id ? (
+        <>
           {message && !dirty && (
             <p className="studio-message" role="status">
               {message}
             </p>
           )}
-          {id ? (
-            <Editor
-              key={id + "-" + entry?.version}
-              entry={entry}
-              fresh={!entry}
-              startingTab={startingTab}
-              state={state}
-              updateDirty={setDirty}
-              done={(next, key, msg, tab) => {
-                setState(next);
-                startAt(tab);
-                select(key);
-                setDirty(false);
-                notify(msg);
-              }}
-            />
-          ) : (
-            <div className="studio-start">
-              <h2>
-                {state.projects.length
-                  ? "Continue a project"
-                  : "Your next photograph"}
-              </h2>
-              <p>
-                {state.projects.length
-                  ? "Choose a project to edit its draft or review past versions."
-                  : "Start with a final JPEG or PNG. Drafts stay private until you publish. You can add a sky alignment at any time."}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
+
+          <Editor
+            busy={busy}
+            setBusy={setBusy}
+            key={id + "-" + entry?.version}
+            entry={entry}
+            fresh={!entry}
+            startingTab={startingTab}
+            state={state}
+            updateDirty={setDirty}
+            done={(next, key, msg, tab) => {
+              setState(next);
+              startAt(tab);
+              select(key);
+              setDirty(false);
+              notify(msg);
+            }}
+          />
+        </>
+      ) : null}
+    </Workspace>
   );
 }

@@ -2,8 +2,10 @@
 
 import { ArrowUp } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function Footer({ year }: { year: number }) {
+  if (usePathname() === "/admin") return null;
   return (
     <footer className="wrap site-footer">
       <div className="footer-rule" aria-hidden="true">

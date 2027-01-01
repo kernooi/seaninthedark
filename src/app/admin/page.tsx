@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { enabled, owner, snapshot } from "@/features/studio/server";
 import Studio from "./studio";
+import { portfolio } from "@/lib/data/portfolio";
 import "./studio.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -12,9 +14,19 @@ export default async function Admin() {
     return (
       <section className="wrap archive">
         <h1>Studio is offline</h1>
-        <p>Start the local Studio using the owner guide.</p>
+        <p>Check the Studio configuration for this environment.</p>
+        <Link href="/">Return to website</Link>
       </section>
     );
   const token = await owner();
-  return <Studio initial={token ? await snapshot(token) : null} />;
+  const originals =
+    token && process.env.CONTENT_MODE === "studio"
+      ? portfolio.map(({ title, slug, thumb }) => ({ title, slug, thumb }))
+      : [];
+  return (
+    <Studio
+      initial={token ? await snapshot(token) : null}
+      originals={originals}
+    />
+  );
 }

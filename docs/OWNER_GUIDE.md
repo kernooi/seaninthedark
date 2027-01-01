@@ -4,7 +4,7 @@
 
 Set `CONTENT_MODE=studio`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` and restart Next. Hosted settings take priority. Keep private credentials out of these variables.
 
-In a new Supabase project turn off public sign-ups under Authentication. Run [the Studio migration](../supabase/migrations/20270101000100_studio.sql) once in SQL Editor. In Authentication → Users create your owner with a private password and confirm the email. Copy the user UUID and run this query after replacing the placeholder.
+In a new Supabase project turn off public sign-ups under Authentication. Set the private `DATABASE_URL` in `.env.local` and run `corepack pnpm db:deploy` to apply the Studio migrations. In Authentication → Users create your owner with a private password and confirm the email. Copy the user UUID and run this query after replacing the placeholder.
 
 ```sql
 insert into public.site_owners (user_id) values ('YOUR-USER-UUID');
@@ -22,28 +22,40 @@ Use the same hostname for all tabs. A sign-in lasts up to one hour. If it expire
 
 ## Add a photograph
 
-1. Choose **New project**. Fill in **Story & image**. The gallery address is the last part of the link. Use lowercase letters, numbers and hyphens. Use the objects field for search terms such as *M45 · Seven Sisters · Taurus*. Private notes stay in Studio.
-2. Select a final JPEG or PNG. Use an sRGB export with at least 64 pixels on each side, up to 24 MiB and 50 megapixels. Leave RAW, layered files and large stacks in your archive. Add a caption and alt text. **Save draft** works with incomplete information.
-3. In **Capture**, add a session per night. Type a rig description or select the camera and tracker preset. Add a group for each distinct exposure length or filter. Count accepted light frames only. The example of 60 frames at 60 seconds and 30 at 120 seconds totals 2 h. If a night has no groups the total is unknown. Session details stay private apart from the first date and integration.
-4. **Save draft**, open **Review**, and compare the desktop and phone layouts. Check the optional centre crop. It is a preview only. Choose **Publish gallery only** to make the saved photograph and story visible on this local site. A new or replacement photo starts without a sky layer.
+1. Choose **Add photo** and enter a title in **Photo details**. Open **More details and gallery settings** for optional information. The gallery address is the last part of the link. Use lowercase letters, numbers and hyphens. Use the objects field for search terms such as *M45 · Seven Sisters · Taurus*. Private notes stay in Studio.
+2. Select a final JPEG or PNG. Use an sRGB export with at least 64 pixels on each side, up to 24 MiB and 50 megapixels. Leave RAW, layered files and large stacks in your archive. Add a caption and an image description. **Save draft** works with incomplete information.
+3. Optionally, open **Camera settings** and choose **Add night**. Type a rig description or select the camera and tracker preset. Add a group for each distinct exposure length or filter. Count accepted light frames only. The example of 60 frames at 60 seconds and 30 at 120 seconds totals 2 h. If a night has no groups the total is unknown. Session details stay private apart from the first date and integration.
+4. Choose **Save and review** or open **Review** after saving a draft, and compare the desktop and phone layouts. Check the optional centre crop. It is a preview only. Studio automatically checks the stars in new and replacement photos. Choose **Publish to both galleries** after a match or **Publish gallery only** for an unmatched photo. Nothing goes live when you save.
 5. Check the [gallery](http://127.0.0.1:3000/gallery) in a fresh tab. To move an item up, change **Display order**, save, and publish. The first six are featured on Home. The original six photographs have priority 50, so use 1 to feature a new photo first. The original files remain part of the existing portfolio and are independent of Studio.
 
 Save before switching projects. When two tabs edit the same project, the second save is rejected. Copy any unsaved text before reloading. Studio keeps the previous publication in place while you edit.
 
-## Add or remove a sky layer
+## Automatic Sky Gallery placement
 
-1. Save the photo, open **Sky Gallery**, and choose **Download image to plate solve**. Keep this JPEG unchanged. Solve it locally and export the matching header. The browser never sends your image to a plate-solving service.
+Leave automatic placement on when selecting a new photo. Studio compares its stars against a bundled catalogue on the server. It corrects a separate copy for the sky map. Your gallery image stays unchanged. **Preview on map** opens the private comparison with DSS2. To publish without a match on the map, clear **Include in Sky Gallery** in Review and save before publishing.
+
+If there is no reliable match, publish to the regular gallery or try a sharper export with more visible stars. For a photo saved before automatic alignment was available, replace the photo with your export and save again.
+
+## Optional manual alignment
+
+1. Save the photo, open **Sky Gallery**, expand **Advanced · Import a manual alignment**, and choose **Download image for alignment**. Keep this JPEG unchanged. Solve it locally and export the matching header. The browser never sends your image to a plate-solving service.
 2. Type the solver name and pick the header. Use a plain undistorted ICRS TAN solution in degrees with a complete CD matrix or PC matrix plus CDELT. Studio accepts an extracted text header, 80-character FITS cards, or [normalised JSON](ATLAS.md). A distorted or mismatched header is rejected. A header without a digest cannot prove the identity of two images of the same size. Check the alignment yourself.
 3. Save, check the reported centre, size, angle and parity, then select **Compare with DSS2**. It opens a private map in a new tab. Wait for live DSS2, then sweep opacity from 100% to 0%. Check a distinct star near the centre and each corner at more than one zoom. Stop if the background survey is unavailable or if the stars drift. Never confirm an uncertain match. The app requests survey tiles for the viewed region from CDS.
-4. When satisfied, return to Studio. Confirm the alignment, tick **Include this photo in Sky Gallery**, save and choose **Publish with sky layer**. To remove the layer later, clear the inclusion box, save and publish gallery only. Editing text preserves the binding. A replacement photo requires a new solve.
+4. When satisfied, return to Studio. Confirm the alignment, tick **Include this photo in Sky Gallery**, save and choose **Publish to both galleries**. To remove the layer later, clear the inclusion box, save and publish gallery only. Editing text preserves the binding. Studio checks a replacement independently.
+
+## Delete a photo permanently
+
+Open a saved photo in Studio, including one in **Archived**. Choose **Delete photo**, check the title, then choose **Delete permanently**. Cancel or press Escape to keep it. Choose **Archive photo** instead if you might want to restore it later.
+
+Deletion removes the project, all drafts, published pages, old links, notes, sky placements, and uploads used only by this project. Files used in other projects stay available. If storage cleanup is interrupted, use **Retry file deletion** on the dashboard. Previously downloaded copies are outside Studio’s control. Photos marked **Original · View only** are bundled with the website and cannot be deleted in Studio.
 
 ## Correct or withdraw work
 
-**Review** lists saved versions. **Restore as draft** brings an earlier version into the editor. Publish it to make it live again. **Discard draft** returns to the current live version. A changed address redirects to the latest public address.
+In **Review**, open **Past versions and archive** to see saved versions. **Restore as draft** brings an earlier version into the editor. Publish it to make it live again. **Discard draft** returns to the current live version. A changed address redirects to the latest public address.
 
-**Unpublish** immediately withdraws a Studio project and its exclusive files from new site requests. **Archive** also removes it from active editing. Select the archived project and choose **Restore project** to return it to drafts. These operations preserve history. Visitors can retain previously downloaded files.
+**Unpublish** immediately withdraws a Studio project and its exclusive files from new site requests. **Archive photo** also removes it from active editing. Select the archived project and choose **Restore project** to return it to drafts. These operations preserve history. Visitors can retain previously downloaded files.
 
-## Start again after a reboot
+## Restart a local Docker setup
 
 From the repository root, start Docker Desktop, then run these commands in PowerShell or a POSIX shell.
 

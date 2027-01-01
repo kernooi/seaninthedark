@@ -228,6 +228,10 @@ function Navigation({
 
 export default function Header({ demo }: { demo: boolean }) {
   const path = usePathname();
+  if (path === "/admin") return null;
+  return <PublicHeader demo={demo} path={path} />;
+}
+function PublicHeader({ demo, path }: { demo: boolean; path: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
