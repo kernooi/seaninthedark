@@ -1,3 +1,7 @@
+# M5 · Release candidate · 2 January 2027
+
+[Release evidence](RELEASE.md) records A01–A16, owner approval for the existing content and the Orion comparison, and open deployment checks. [Deployment and recovery](DEPLOYMENT.md) covers preview, migration, verification and rollback. Public promotion and indexing are separate decisions.
+
 # M4 · Writing and equipment · 2 January 2027
 
 Studio supports published and draft articles, tutorials, editable pages, dated rigs, photo links and private record downloads. The hosted migration is applied. The [owner guide](OWNER_GUIDE.md) covers the new controls. Optional sections have no sample publications.

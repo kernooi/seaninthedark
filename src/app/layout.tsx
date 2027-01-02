@@ -8,6 +8,11 @@ import { pages } from "@/features/writing/model";
 import Header from "./header";
 import Footer from "./footer";
 
+const indexable =
+  process.env.ENABLE_INDEXING === "true" &&
+  process.env.SITE_URL?.startsWith("https://") === true &&
+  (!process.env.VERCEL || process.env.VERCEL_ENV === "production") &&
+  !demo;
 export const metadata = {
   title: {
     default: "Sean in the Dark · Astrophotography",
@@ -15,7 +20,7 @@ export const metadata = {
   },
   description:
     "A collection of deep sky photographs and wide fields from Malaysia.",
-  robots: { index: false, follow: false },
+  robots: { index: indexable, follow: indexable },
 };
 export default async function Layout({
   children,

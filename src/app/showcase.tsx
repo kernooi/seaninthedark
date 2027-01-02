@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,13 +26,18 @@ const marks: Record<string, [number, number]> = {
 
 export default function Showcase({ items }: { items: Project[] }) {
   const [index, setIndex] = useState(0);
+  const [visited, setVisited] = useState<number[]>([0]);
   const [full, setFull] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const section = useRef<HTMLElement>(null);
   const p = items[index];
   const count = items.length;
+  const choose = useCallback((i: number) => {
+    setVisited((v) => (v.includes(i) ? v : [...v, i]));
+    setIndex(i);
+  }, []);
   function step(amount: number) {
-    setIndex((i) => (i + amount + count) % count);
+    choose((index + amount + count) % count);
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -48,12 +53,12 @@ export default function Showcase({ items }: { items: Project[] }) {
         return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
-        setIndex((i) => (i + (e.key === "ArrowLeft" ? -1 : 1) + count) % count);
+        choose((index + (e.key === "ArrowLeft" ? -1 : 1) + count) % count);
       }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [count, full]);
+  }, [count, full, choose, index]);
   if (!p) return null;
   const [first, ...rest] = p.title.split(" ");
   return (
@@ -91,33 +96,35 @@ export default function Showcase({ items }: { items: Project[] }) {
               item.size && item.size[1] > item.size[0] ? "" : undefined
             }
           >
-            <div
-              className="negative"
-              style={{ aspectRatio: item.size?.join("/") ?? "3/2" }}
-            >
-              <picture>
-                {item.thumbnail && (
-                  <source media="(max-width: 700px)" srcSet={item.thumb} />
+            {visited.includes(i) && (
+              <div
+                className="negative"
+                style={{ aspectRatio: item.size?.join("/") ?? "3/2" }}
+              >
+                <picture>
+                  {item.thumbnail && (
+                    <source media="(max-width: 700px)" srcSet={item.thumb} />
+                  )}
+                  <Image
+                    fill
+                    unoptimized
+                    loading="eager"
+                    fetchPriority={index === i ? "high" : "low"}
+                    src={item.image}
+                    alt={item.alt}
+                  />
+                </picture>
+                {point && item.target && (
+                  <span
+                    className="annotation"
+                    style={{ left: point[0] + "%", top: point[1] + "%" }}
+                  >
+                    <i />
+                    <span>{item.target.name}</span>
+                  </span>
                 )}
-                <Image
-                  fill
-                  unoptimized
-                  loading="eager"
-                  fetchPriority={index === i ? "high" : "low"}
-                  src={item.image}
-                  alt={item.alt}
-                />
-              </picture>
-              {point && item.target && (
-                <span
-                  className="annotation"
-                  style={{ left: point[0] + "%", top: point[1] + "%" }}
-                >
-                  <i />
-                  <span>{item.target.name}</span>
-                </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         );
       })}
@@ -183,7 +190,7 @@ export default function Showcase({ items }: { items: Project[] }) {
             {items.map((item, i) => (
               <button
                 key={item.slug}
-                onClick={() => setIndex(i)}
+                onClick={() => choose(i)}
                 aria-label={"Show " + item.title}
                 aria-pressed={i === index}
               >

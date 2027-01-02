@@ -217,17 +217,24 @@ export default function Atlas({
           );
       }
     }
+    let resizeTimer: ReturnType<typeof setTimeout>;
     const observer = new ResizeObserver(() => {
       if (!node.clientWidth || !node.clientHeight) return;
       if (!started) {
         started = true;
         void boot();
-      } else resize();
+      } else {
+        // Aladin resizes its WebGL canvas after the outer iframe changes.
+        // Fit once that resize has settled, unless the visitor moved the view.
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => resize(), 220);
+      }
     });
     observer.observe(node);
     const back = () => sync();
     window.addEventListener("popstate", back);
     return () => {
+      clearTimeout(resizeTimer);
       observer.disconnect();
       controller.abort();
       node.replaceChildren();

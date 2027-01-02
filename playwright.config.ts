@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
-const baseURL = "http://127.0.0.1:3000";
+const port = Number(process.env.PW_PORT || 3000);
+const baseURL = "http://127.0.0.1:" + port;
 export default defineConfig({
   testDir: "tests/e2e",
   workers: 1,
@@ -14,7 +15,7 @@ export default defineConfig({
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },
   webServer: {
-    command: "corepack pnpm demo",
+    command: "corepack pnpm demo --port " + port,
     url: baseURL + "/gallery",
     reuseExistingServer: true,
     timeout: 100000,

@@ -31,6 +31,10 @@ async function post(data: FormData, op = "edit") {
     method: "POST",
     body: data,
   });
+  if (r.status === 413)
+    throw Error(
+      "The upload is too large for this host. Choose a smaller image and save again.",
+    );
   const result = await r.json();
   if (!r.ok) throw Error(result.error || "Please try again.");
   return result as Snapshot;
@@ -166,6 +170,7 @@ function DeletePhoto({
   );
 }
 function Editor({
+  uploadMiB,
   rigs,
   state,
   entry,
@@ -176,6 +181,7 @@ function Editor({
   busy,
   setBusy,
 }: {
+  uploadMiB: number;
   rigs: string[];
   state: Snapshot;
   entry?: Entry;
@@ -230,6 +236,21 @@ function Editor({
       "sessions",
       data.sessions.map((s, j) => (i === j ? { ...s, ...patch } : s)),
     );
+  }
+  function checkUpload(input: HTMLInputElement) {
+    const selected = input.files?.[0];
+    if (selected && selected.size > uploadMiB * 1024 ** 2) {
+      input.value = "";
+      setError(
+        "This host accepts photos up to " +
+          uploadMiB +
+          " MiB. Choose a smaller JPEG or PNG. Your draft is unchanged.",
+      );
+      window.scrollTo(0, 0);
+      return;
+    }
+    setError("");
+    return selected;
   }
   const seconds = integration(data.sessions);
   async function send(op: string, revision = entry?.draft_id, nextTab = tab) {
@@ -440,9 +461,9 @@ function Editor({
                     type="file"
                     accept="image/jpeg,image/png"
                     onChange={(e) => {
-                      if (!e.target.files?.length) return;
+                      const selected = checkUpload(e.target);
+                      if (!selected) return;
                       mark();
-                      const selected = e.target.files[0];
                       setUpload({
                         file: selected,
                         url: URL.createObjectURL(selected),
@@ -458,7 +479,9 @@ function Editor({
                 <small>
                   {file
                     ? file.name + " · Ready to save"
-                    : "JPEG or PNG · Up to 24 MB and 50 megapixels."}
+                    : "JPEG or PNG · Up to " +
+                      uploadMiB +
+                      " MiB and 50 megapixels."}
                 </small>
               </div>
             </div>
@@ -619,8 +642,10 @@ function Editor({
                           type="file"
                           accept="image/png,image/jpeg"
                           onChange={(e) => {
+                            const selected = checkUpload(e.target);
+                            if (!selected) return;
                             mark();
-                            setStageFile(e.target.files?.[0]);
+                            setStageFile(selected);
                           }}
                         />
                       </label>
@@ -1217,10 +1242,12 @@ function toSlug(s: string) {
     .replace(/^-|-$/g, "");
 }
 export default function Studio({
+  uploadMiB,
   rigs,
   initial,
   originals,
 }: {
+  uploadMiB: number;
   rigs: string[];
   initial: Snapshot | null;
   originals: Original[];
@@ -1339,6 +1366,7 @@ export default function Studio({
           )}
 
           <Editor
+            uploadMiB={uploadMiB}
             rigs={rigs}
             busy={busy}
             setBusy={setBusy}

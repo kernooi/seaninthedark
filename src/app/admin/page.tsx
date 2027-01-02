@@ -27,6 +27,7 @@ export default async function Admin() {
       : [];
   return (
     <Studio
+      uploadMiB={process.env.VERCEL === "1" ? 4 : 24}
       initial={token ? await snapshot(token) : null}
       rigs={
         token

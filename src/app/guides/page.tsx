@@ -23,7 +23,8 @@ export default async function Guides() {
             <div className="thumb">
               <Image
                 unoptimized
-                src="/photos/orion.webp"
+                loading="eager"
+                src="/photos/orion-small.webp"
                 width={2560}
                 height={1640}
                 alt="Orion’s belt and sword in a single frame"
@@ -40,7 +41,8 @@ export default async function Guides() {
             <div className="thumb">
               <Image
                 unoptimized
-                src="/photos/pleiades.webp"
+                loading="eager"
+                src="/photos/pleiades-small.webp"
                 width={1440}
                 height={2560}
                 alt="Wisps of blue dust around the Pleiades"

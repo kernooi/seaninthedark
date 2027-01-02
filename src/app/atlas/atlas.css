@@ -586,7 +586,8 @@
     bottom: 29px;
   }
   .sky-gallery .credit {
-    font-size: 9px;
+    font-size: 11px;
+    line-height: 1.35;
     bottom: 8px;
     left: 3%;
     right: auto;

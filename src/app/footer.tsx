@@ -17,7 +17,11 @@ export default function Footer({
       <div className="footer-rule" aria-hidden="true">
         ✦
       </div>
-      <small>© {year} Sean in the Dark</small>
+      <small>
+        © {year} Sean in the Dark
+        <br />
+        <a href="/notices.txt">Sources and licences</a>
+      </small>
       <nav aria-label="Footer">
         {links.map(([label, path]) => (
           <Link
