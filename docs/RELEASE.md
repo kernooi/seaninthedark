@@ -2,7 +2,17 @@
 
 The owner approved the existing photos, capture notes and About and Guide copy. Domain, contact details, social links and display name review were deferred at the owner's request. No publication or indexing change was authorised. [Deployment and recovery](DEPLOYMENT.md) lists the follow-up steps.
 
-## Test record
+## Follow-up checks
+
+GitHub reported success for Vercel deployment 710fe4e. The hosted checks verified 16 public pages, sign-in protection, canonical links, noindex, live DSS2 and the delivered image renditions. Hosted Supabase showed one confirmed active owner, email authentication enabled, registration and anonymous sign-in disabled, and a private Studio bucket. The database reported 12 MB and the bucket had eight objects totalling 22 MB. Account-specific quotas and billing require dashboard access.
+
+After the owner reported an iPhone Chrome reload during map exploration, the phone layout switched to a lightweight renderer. WebKit with an iPhone 13 profile completed 24 photograph switches with zoom and rotation. Chrome simulated ten two-finger pinch and pan cycles, orientation changes and fallback after survey loss. The same centre and four corner-region comparisons peaked at zero whole-pixel shift for both phone orientations. Six per-photo projection tests bring the unit suite to 62. Browser emulation cannot establish real iPhone memory behaviour.
+
+The owner-only backup endpoint passed a production-build ZIP round trip with simulated private storage, including a source, derivative and processing stage. An anonymous request was denied. A separate recovery project does not exist yet.
+
+The [STScI data use policy](https://archive.stsci.edu/publishing/data-use) specifies CC BY-NC-SA 4.0 for DSS, separate from the CDS HiPS ODbL terms. Keep the survey credits and original rights notices. Do not use the survey for commercial activity without appropriate rights.
+
+## Original M5 test record
 
 Production build, lint, type generation, TypeScript, 56 unit tests and the production route check passed. The production dependency audit reported zero known advisories. Prisma reported four migrations applied and no schema drift. The browser runs used Chrome on Windows, including simulated touch, reduced motion and software WebGL.
 
@@ -41,4 +51,4 @@ These are whole-pixel correlation peaks in rendered browser views. The test supp
 - Full recovery requires a separate hosted restore target, database backup and corresponding private bucket files. The in-transaction rehearsal round-tripped eight application tables and checked live links and storage metadata. It did not restore Auth, policies or object bytes from an independent backup.
 - Verify owner recovery, actual host configuration, plan quotas, retention, billing and representative uploads on the target host. No authenticated hosting management session or separate recovery environment was available.
 - Review on a physical phone and with a screen reader. Validate the approved domain, contact channels and privacy notice when ready. Keep indexing off until approved.
-- The [source notices](../src/app/notices.txt/route.ts) identify the live survey, catalogue, fonts, icons and Aladin Lite 3.9.5. Verify the intended publication against provider terms, including underlying plate rights, before launch. Owner approval of portfolio content does not establish third-party redistribution rights.
+- The [source notices](../src/app/notices.txt/route.ts) identify the live survey, catalogue, fonts, icons and Aladin Lite 3.9.5. Review any commercial use separately with the rights holders.

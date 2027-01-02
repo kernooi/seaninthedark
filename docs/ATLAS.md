@@ -1,6 +1,12 @@
 # Atlas implementation and verification
 
-## Sky Gallery
+## Mobile Sky Gallery
+
+The iPhone and touch layout uses a bounded TAN projection without Aladin or a WebGL context. It requests a [HiPS2FITS cutout](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) of the same live CDS DSS2 colour survey after movement settles. The browser sends the viewport WCS and survey ID, never the photograph. The cutout's long side is limited to 1024 pixels. A projective transform uses the photograph's calibrated tangent plane. The selected photograph takes priority among up to three visible layers. At wide zoom levels, use the archive list to select any remaining photograph.
+
+Run the mobile checks in [Deployment](DEPLOYMENT.md). The WebKit exercise uses a phone viewport. A real iPhone Chrome session is needed to confirm whether the reported tab reload has stopped.
+
+## Desktop Sky Gallery
 
 The main route is `/gallery/sky`. Legacy `/atlas` links retain their query parameters. All six public photographs are placed on the live DSS2 survey using Aladin Lite. The map uses a stereographic display. The photographic layers themselves use gnomonic (TAN) grids. The slider applies to all six layers. The survey is optional in the layers panel. The separate synthetic demo retains its original orthographic display and single-layer comparison behaviour.
 

@@ -106,6 +106,7 @@ try {
     (await p.request.get(origin + "/admin")).headers()["x-robots-tag"],
   ).toContain("noindex");
   expect((await p.request.get(origin + "/admin/export")).status()).toBe(401);
+  expect((await p.request.get(origin + "/admin/backup")).status()).toBe(401);
   const violations = [];
   for (const path of [
     "/",

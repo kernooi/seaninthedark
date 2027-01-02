@@ -19,13 +19,18 @@ export async function GET() {
   const credit = `Sean in the Dark • Sky Gallery
 
 Digitized Sky Survey - STScI/NASA, Colored & Healpixed by CDS.
-HiPS by CNRS/Unistra, ODbL-1.0. Plate credits and terms
+HiPS by CNRS/Unistra, ODbL-1.0. Underlying DSS plates retain their
+original rights. STScI specifies CC BY-NC-SA 4.0 for the survey data.
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Plate credits and terms
 https://alasky.cds.unistra.fr/DSS/DSSColor/properties
 https://archive.stsci.edu/publishing/data-use
 https://opendatacommons.org/licenses/odbl/1-0/
 
 Live DSS2 connects your browser to CDS to fetch the sky region being viewed.
-Your network address and requested tiles are visible to CDS. The website
+On phones the map requests a cutout through the CDS HiPS2FITS service.
+https://alasky.cds.unistra.fr/hips-image-services/hips2fits
+Your network address and requested sky region are visible to CDS. The website
 serves the photographs separately. Turn off Live DSS2 in the layers menu
 to switch to the local star chart.
 

@@ -1,16 +1,18 @@
 """Measure centre and corner registration in browser pixels from check-survey.mjs."""
 import json
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
-root = Path(".cache/survey")
+phone = "--phone" in sys.argv
+root = Path(".cache/phone" if phone else ".cache/survey")
 def highpass(file):
     a = np.asarray(Image.open(file).convert("L"), dtype=float)
     return gaussian_filter(a, 0.65) - gaussian_filter(a, 3.2)
 
-for shape in ("desktop","portrait","landscape"):
+for shape in (("portrait","landscape") if phone else ("desktop","portrait","landscape")):
     record=json.loads((root / (shape+".json")).read_text())
     corners=np.array(record["corners"])
     centre=corners.mean(axis=0)

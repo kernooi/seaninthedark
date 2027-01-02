@@ -27,7 +27,7 @@
 }
 .desk-item:hover,
 .desk button[aria-pressed="true"],
-.desk a {
+.desk a:not(.primary) {
   color: var(--gold);
 }
 .desk button[aria-pressed="true"] {

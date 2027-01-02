@@ -26,7 +26,9 @@ Reopen Photo Studio, edit a photo and open **Camera settings**. In a session, se
 
 ### Keep a private backup
 
-Use **Download records** under Writing & equipment after saving. Store the JSON file privately. It includes drafts, private notes, photo revisions and sky placement records. Keep separate copies of original images, stage images and alignment files. The download excludes image files and account credentials. There is no automatic reimport button. For full disaster recovery, keep a database backup and matching copy of the private Studio storage bucket, then verify restoration in a separate project before replacing anything live.
+Save your work and pause edits. In **Writing & equipment → Keep a copy**, choose **Download private ZIP**. The archive includes writing, photo revisions, private notes, alignment details, and the originals and converted images in the registered Studio upload folders. These files may contain personal metadata. Keep the ZIP encrypted and off shared drives. Open it and check that it contains records.json, the studio folder for your uploads and manifest.json. If a download stops or the manifest is missing, retry before replacing an earlier backup.
+
+**Download records** provides a smaller JSON export without images. The six built-in portfolio photos live in the project repository. Keep that repository and your original processing files separately. Neither download replaces a hosted database backup, authentication recovery, permissions or a restore test. See the [recovery guide](DEPLOYMENT.md).
 
 
 ## Feature a photo on the homepage

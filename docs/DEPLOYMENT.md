@@ -1,6 +1,6 @@
 # Release and recovery
 
-The M5 candidate was tested locally against hosted Supabase. Public promotion needs separate owner authorisation. See [release evidence](RELEASE.md) for the outstanding checks. Keep automatic production deployment off for preview branches. Check the host's production branch before pushing any changes.
+Pushing main triggered an automatic Vercel deployment for M5. Verify the target branch before pushing. Public promotion needs separate owner authorisation. See [release evidence](RELEASE.md) for the outstanding checks. Keep automatic production deployment off for preview branches. Check the host's production branch before pushing any changes.
 
 ## Prepare a preview
 
@@ -22,7 +22,7 @@ The default [Vercel request limit](https://vercel.com/docs/functions/limitations
 
 ## Protect data before migrating
 
-Pause edits. Download Studio records as described in the [owner guide](OWNER_GUIDE.md). Save the database backup identifier, timestamp, environment and current deployment. Back up original files, the entire private `studio` bucket including every stage, and the site configuration separately. Keep encrypted copies outside the project and repository. [Supabase database backups](https://supabase.com/docs/guides/platform/backups) include Storage metadata only. Record object paths, sizes and checksums for reconciliation.
+Pause edits. Download the private Studio ZIP and verify its manifest as described in the [owner guide](OWNER_GUIDE.md). Save the database backup identifier, timestamp, environment and current deployment. Back up original files, the entire private `studio` bucket including every stage, and the site configuration separately. Keep encrypted copies outside the project and repository. [Supabase database backups](https://supabase.com/docs/guides/platform/backups) include Storage metadata only. Record object paths, sizes and checksums for reconciliation.
 
 Use the [Prisma migration history](../prisma/migrations) for the hosted project. Confirm the target project privately. Run `corepack pnpm exec prisma migrate status`, review any pending SQL and apply it once using `corepack pnpm db:deploy`. Run `corepack pnpm db:check` and verify zero drift. Do not replay the mirrored Supabase SQL on the same database. This candidate needs no new migration. Use a separate database for restore drills.
 
@@ -49,9 +49,13 @@ With the production server running on 127.0.0.1 port 3000, use a second terminal
 ```powershell
 corepack pnpm test:release
 corepack pnpm test:survey
-corepack pnpm exec playwright test tests/e2e/navigation.spec.ts tests/e2e/full-view.spec.ts tests/e2e/portfolio.spec.ts
+corepack pnpm exec playwright install webkit
+node scripts/check-mobile.mjs
+node scripts/check-phone-sky.mjs
+python scripts/measure-survey.py --phone
+corepack pnpm exec playwright test tests/e2e/phone.spec.ts tests/e2e/navigation.spec.ts tests/e2e/full-view.spec.ts tests/e2e/portfolio.spec.ts
 $env:PW_PORT = '3102'
-corepack pnpm exec playwright test --grep-invert "Sky Gallery search|live DSS2"
+corepack pnpm exec playwright test --grep-invert "Sky Gallery search|Phone Sky Gallery|live DSS2"
 corepack pnpm test:live
 Remove-Item Env:PW_PORT
 ```
@@ -68,7 +72,7 @@ foreach ($test in 'release','writing','delete-photo','restore-records') {
 ## After authorised promotion
 
 - Open Home, a gallery story and a shared Sky Gallery URL signed out. Test zoom, drag, back navigation, opacity, rotation and the star chart when DSS2 is unavailable.
-- Confirm HTTPS, the canonical origin, sitemap, social cards, redirects, source notices and the intended indexing setting. Confirm no blank menus, sample projects or private records appear. The Studio export must return 401 while signed out.
+- Confirm HTTPS, the canonical origin, sitemap, social cards, redirects, source notices and the intended indexing setting. Confirm no blank menus, sample projects or private records appear. The Studio export and backup endpoints must return 401 while signed out.
 - Sign in, save and preview a private draft, then check a signed-out browser cannot see it. Use a preview project for publish, replace, withdraw and deletion exercises. Verify upload size behaviour, star matching and recovery in a second tab.
 - Check browser and function errors, failed image requests, response times and storage egress. Keep the previous deployment available through the review window.
 

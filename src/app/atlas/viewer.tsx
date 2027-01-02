@@ -111,9 +111,11 @@ export default function Atlas({
       history.pushState(null, "", url);
     }
     setSlug(p?.slug ?? url.searchParams.get("project") ?? "");
-    if (push && open && !demo) trigger.current?.focus({ preventScroll: true });
-    choose([]);
-    expand(false);
+    if (push) {
+      if (open && !demo) trigger.current?.focus({ preventScroll: true });
+      choose([]);
+      expand(false);
+    }
     const v = readView(url.searchParams);
     autoFit.current = !v;
     const sky = engine.current;
@@ -185,7 +187,14 @@ export default function Atlas({
     }
     async function boot() {
       try {
-        const { mount } = await import("@/features/atlas/adapter");
+        const compact =
+          !demo &&
+          ((navigator.maxTouchPoints > 0 &&
+            Math.min(screen.width, screen.height) <= 1100) ||
+            /iPhone|iPad|Android/i.test(navigator.userAgent));
+        const { mount } = compact
+          ? await import("@/features/atlas/mobile")
+          : await import("@/features/atlas/adapter");
         if (signal.aborted) return;
         const sky = await mount(
           node,
@@ -203,7 +212,7 @@ export default function Atlas({
         engine.current = sky;
         report("");
         sync();
-        const doc = node.querySelector("iframe")?.contentDocument;
+        const doc = node.querySelector("iframe")?.contentDocument ?? node;
         const preserve = () => {
           autoFit.current = false;
           if (!demo) expand(false);

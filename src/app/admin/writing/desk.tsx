@@ -194,10 +194,15 @@ export default function Desk({
           <section>
             <h2>Keep a copy</h2>
             <p>
-              Download saved writing, equipment, photo records and private
-              notes. Keep this file private and back up your original image
-              files separately.
+              The private ZIP includes Studio uploads, processing stages, photo
+              records, writing and private notes. Finish saving before you
+              download it. Store it securely. For a smaller copy, download just
+              the records.
             </p>
+            <a className="btn primary" href="/admin/backup" download>
+              <Download />
+              Download private ZIP
+            </a>{" "}
             <a className="btn" href="/admin/export" download>
               <Download />
               Download records

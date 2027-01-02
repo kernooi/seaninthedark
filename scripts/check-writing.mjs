@@ -3,6 +3,12 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import next from "next";
+import { unzipSync } from "fflate";
+import { createHash } from "node:crypto";
+const asset = randomUUID();
+const testBytes = Buffer.from("storage rehearsal");
+const testHash = createHash("sha256").update(testBytes).digest("hex");
+const files = ["source.png", "atlas.jpg", "stage" + "a".repeat(32) + ".webp"];
 const owner = randomUUID();
 const records = new Map();
 const empty = process.argv.includes("--empty");
@@ -12,6 +18,21 @@ process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "mock";
 global.fetch = async (input, init = {}) => {
   const url = new URL(input.url || input);
   const table = url.pathname.split("/").at(-1);
+  if (table === "media_assets" && url.searchParams.has("offset"))
+    return Response.json([
+      { id: asset, renditions: { "atlas.jpg": { digest: testHash } } },
+    ]);
+  if (url.pathname === "/storage/v1/object/list/studio")
+    return Response.json(
+      files.map((name) => ({ name, metadata: { size: testBytes.length } })),
+    );
+  if (
+    url.pathname.startsWith(
+      "/storage/v1/object/authenticated/studio/" + asset + "/",
+    ) &&
+    files.includes(table)
+  )
+    return new Response(testBytes);
   if (table === "user") return Response.json({ id: owner });
   if (table === "site_owners") return Response.json([{ user_id: owner }]);
   if (table === "site_content") return Response.json([...records.values()]);
@@ -82,6 +103,7 @@ try {
     ])
       expect((await go(path)).status()).toBe(404);
     expect((await p.request.get(origin + "/admin/export")).status()).toBe(401);
+    expect((await p.request.get(origin + "/admin/backup")).status()).toBe(401);
     console.log("Empty database mode passed");
   } else {
     await go("/admin/writing");
@@ -144,6 +166,20 @@ try {
     const response = await p.request.get(origin + "/admin/export");
     expect(response.status()).toBe(200);
     expect((await response.json()).writing).toHaveLength(2);
+    const zip = await p.request.get(origin + "/admin/backup");
+    expect(zip.status()).toBe(200);
+    expect(zip.headers()["cache-control"]).toContain("no-store");
+    const unpacked = unzipSync(new Uint8Array(await zip.body()));
+    const parseFile = (name) =>
+      JSON.parse(new TextDecoder().decode(unpacked[name]));
+    expect(parseFile("records.json").site_content).toHaveLength(2);
+    expect(parseFile("manifest.json").files).toHaveLength(files.length + 1);
+    for (const name of files)
+      expect(
+        createHash("sha256")
+          .update(unpacked["studio/" + asset + "/" + name])
+          .digest("hex"),
+      ).toBe(testHash);
     await go("/admin/writing");
     await p.getByRole("button", { name: /Contact/ }).click();
     await fill("Page text", "[Email me](mailto:owner@example.org)");

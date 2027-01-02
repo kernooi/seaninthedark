@@ -8,7 +8,7 @@ const browser = await chromium.launch({
 });
 try {
   const p = await browser.newPage({
-    hasTouch: true,
+    hasTouch: false,
     reducedMotion: "reduce",
     viewport: { width: 1440, height: 900 },
   });
