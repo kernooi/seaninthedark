@@ -764,3 +764,14 @@ enum one_time_token_type {
 
   @@schema("auth")
 }
+
+model site_content {
+  id String @id
+  version Int @default(0)
+  draft Json
+  live Json?
+  slugs String[] @default([])
+  published_at DateTime? @db.Timestamptz(6)
+
+  @@schema("public")
+}

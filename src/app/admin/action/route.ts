@@ -1,6 +1,8 @@
+import { command } from "@/features/writing/model";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import {
+  db,
   cookieName,
   enabled,
   owner,
@@ -88,6 +90,11 @@ export async function POST(req: Request) {
         401,
       );
     rate("save", 60);
+    if (kind === "writing") {
+      if (length > 260000) throw new Problem("Shorten the text and try again.");
+      const edit = command.parse(await req.json());
+      return reply(await db("rpc/write_content", jwt, edit));
+    }
     if (kind === "delete" || kind === "finish-deletions") {
       if (kind === "delete") await deletePhoto(await req.formData(), jwt);
       // The photo is gone once the transaction commits. Keep the retry

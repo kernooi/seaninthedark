@@ -1,3 +1,5 @@
+import { library } from "@/features/writing/server";
+import { snapshotName } from "@/features/writing/model";
 import Link from "next/link";
 import { enabled, owner, snapshot } from "@/features/studio/server";
 import Studio from "./studio";
@@ -26,6 +28,13 @@ export default async function Admin() {
   return (
     <Studio
       initial={token ? await snapshot(token) : null}
+      rigs={
+        token
+          ? (await library())
+              .filter((r) => r.live.type === "equipment" && !r.live.end)
+              .map((r) => snapshotName(r.live))
+          : []
+      }
       originals={originals}
     />
   );

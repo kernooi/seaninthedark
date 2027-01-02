@@ -1,8 +1,17 @@
+import { Editable, pageMeta } from "@/features/writing/public";
 import Feature from "../../feature";
 
-export const metadata = { title: "Processing Guide" };
+const metadata = { title: "Processing Guide" };
 
-export default function ProcessingGuide() {
+export const generateMetadata = () => pageMeta("processing");
+export default function Page() {
+  return (
+    <Editable id="processing">
+      <Original />
+    </Editable>
+  );
+}
+function Original() {
   return (
     <Feature
       section="Guides"

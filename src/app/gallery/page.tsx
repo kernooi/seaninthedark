@@ -1,7 +1,11 @@
 import { galleryState } from "@/lib/data/gallery";
 import { projects } from "@/lib/data/projects";
+import { origin } from "@/features/writing/server";
 import Gallery from "./gallery";
-export const metadata = { title: "Gallery" };
+export const metadata = {
+  title: "Gallery",
+  alternates: { canonical: origin() + "/gallery" },
+};
 export default async function Page({
   searchParams,
 }: {

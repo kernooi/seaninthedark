@@ -1,0 +1,26 @@
+{
+  "journey": {
+    "summary": "I started out trying to get three stars in a straight line to look sharp. They were Orion’s belt, one of the few patterns I could pick out straight away from home in Malaysia.",
+    "body": "## A little more room\n\nAt first I wanted to fill the frame with the Orion Nebula. When I pulled back, I could fit the belt and the sword into one picture. A faint red ribbon near the belt caught my eye. I spent the rest of the edit trying to follow it.\n\n## Looking between the stars\n\nThat’s what drew me to Rho Ophiuchi. The gold around Antares caught my attention first, but I kept coming back to the dark lanes. They twist through the picture and disappear into patches of blue.\n\n## What comes next\n\nI’d like to go back to some of those familiar fields and spend longer on each one. There’s still a patch of sky just outside every frame that I’m curious about.",
+    "photos": ["rho-ophiuchi"]
+  },
+  "rig": {
+    "summary": "A camera, a zoom lens and a small tracker make up my deep sky setup. Here’s how I use each one on a night out.",
+    "body": "## Canon EOS R6\n\nI use the camera’s magnified live view to check focus on a bright star. Once it looks sharp, I take a few test frames and inspect the stars near the corners too.\n\n## 70–200mm f/2.8\n\nThe zoom lets me experiment with what belongs in the picture. I can leave room around a whole constellation or tighten the frame around a single subject like the Rosette.\n\n## Sky-Watcher Star Adventurer 2i\n\nThe tracker turns the camera with the sky as the Earth rotates. I take my time aligning it, then check a test exposure for any sign of trailing before starting a longer sequence.",
+    "photos": ["rosette"]
+  },
+  "imaging": {
+    "summary": "Orion makes a good first subject. The three stars of the belt give you a landmark in the viewfinder, even when the fainter clouds are hard to see.",
+    "body": "## Choose the edges\n\nStart wide. Find the belt, then look for the short line of stars that forms the sword. Rotate the camera until both fit comfortably in the frame. Leave some space at the edges for cropping later.\n\n## Focus on one star\n\nSwitch to manual focus and magnify a bright star in live view. Turn the focus ring slowly until the star looks as small as you can make it. Take a test shot and zoom in to check.\n\n## Check the first frames\n\nCompare a few shots at full size. If the stars look like short dashes, try a shorter exposure and check the tracker. Once the stars look round, start a sequence and check the focus again as the night cools.",
+    "photos": ["orion"]
+  },
+  "processing": {
+    "summary": "The Pleiades are a useful test for a first edit. How much of the blue dust can you bring out before the bright stars start to merge?",
+    "body": "## Build a clean stack\n\nFlip through the exposures at the same magnification. Set aside frames softened by cloud or movement. Calibrate the remaining frames, align them on the stars and stack them. Save a copy before you start adjusting the tones.\n\n## Look for uneven light\n\nCheck the corners for a glow that gets brighter towards one side. If you’re using a background correction tool, keep the sample points away from the cluster and the wisps of dust below it.\n\n## Stretch in small steps\n\nLift the midtones a little at a time. Watch the fine blue strands below the brightest stars. Zoom back out between adjustments and compare with the previous version. Stop while the faintest edges still blend into the sky.",
+    "photos": ["pleiades"]
+  },
+  "about": {
+    "body": "I photograph the night sky from Malaysia. My photographs range from wide views of Orion’s belt and sword to the cluster of stars at the heart of the Rosette Nebula.\n\nMy setup starts with a Canon EOS R6, a 70–200mm f/2.8 lens and a Sky-Watcher Star Adventurer 2i. The tracker follows the stars as the Earth turns.",
+    "photos": ["orion"]
+  }
+}

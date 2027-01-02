@@ -1,3 +1,6 @@
+import { library, meta } from "@/features/writing/server";
+import { structured } from "@/features/writing/public";
+import { pathFor } from "@/features/writing/model";
 import Comparison from "../../comparison";
 import { galleryState, galleryParams } from "@/lib/data/gallery";
 import { cache } from "react";
@@ -21,9 +24,15 @@ const detail = cache(async (slug: string) => {
   );
 });
 export async function generateMetadata({ params }: Props) {
-  return {
-    title: (await detail((await params).slug))?.title ?? "Unavailable",
-  };
+  const p = await detail((await params).slug);
+  return p
+    ? meta(
+        "/gallery/" + p.slug,
+        p.title,
+        p.caption || p.story.slice(0, 155) || p.alt,
+        p.image.replace("/display.webp", "/social.jpg"),
+      )
+    : { title: "Unavailable" };
 }
 export default async function Page({ params, searchParams }: Props) {
   const { slug } = await params;
@@ -31,6 +40,11 @@ export default async function Page({ params, searchParams }: Props) {
   if (!p) notFound();
   if (p.slug !== slug) redirect("/gallery/" + p.slug);
   const all = await collection();
+  const writing = (await library()).filter(
+    (r) =>
+      r.live.type !== "page" &&
+      r.live.photos.some((key) => key === slug || p.former?.includes(key)),
+  );
   const others = all.filter((item) => item.slug !== slug);
   const similar = others.filter(
     (item) => p.category && item.category === p.category,
@@ -40,6 +54,13 @@ export default async function Page({ params, searchParams }: Props) {
   const suffix = query.size ? "?" + query : "";
   return (
     <article className="wrap detail">
+      {structured(
+        "ImageObject",
+        p.title,
+        p.caption || p.alt,
+        "/gallery/" + p.slug,
+        p.image,
+      )}
       <div className="project-tools">
         <Link href={"/gallery" + suffix} className="row">
           <ArrowLeft />
@@ -54,6 +75,11 @@ export default async function Page({ params, searchParams }: Props) {
           <h1>{p.title}</h1>
           {p.caption && p.story !== p.caption && <p>{p.caption}</p>}
           <p>{p.story}</p>
+          {writing.map((r) => (
+            <Link key={r.id} className="row mb-3" href={pathFor(r.id, r.live)}>
+              {r.live.title} ↗
+            </Link>
+          ))}
           {p.credit && <p>{p.credit}</p>}
           {(p.date || p.integration != null) && (
             <dl>

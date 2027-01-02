@@ -74,10 +74,12 @@ const sections = [
 ];
 
 function Navigation({
+  paths,
   path,
   open,
   close,
 }: {
+  paths: string[];
   path: string;
   open: boolean;
   close: () => void;
@@ -115,123 +117,155 @@ function Navigation({
       >
         Home
       </Link>
-      {sections.map(({ label, href, links }) => {
-        const expanded = active?.href === href;
-        const id = href.slice(1) + "-views";
-        return (
-          <div
-            key={href}
-            className="nav-group"
-            onPointerEnter={(e) => {
-              if (
-                e.pointerType === "mouse" &&
-                matchMedia("(min-width:761px)").matches
-              ) {
-                setActive({ href, pinned: false });
-              }
-            }}
-            onPointerLeave={(e) => {
-              if (
-                expanded &&
-                e.pointerType === "mouse" &&
-                !e.currentTarget.contains(document.activeElement)
-              ) {
-                setActive(null);
-              }
-            }}
-            onBlur={(e) => {
-              // Collapsing a mobile section on blur moves the next button before its tap completes.
-              if (
-                !open &&
-                expanded &&
-                !e.currentTarget.contains(e.relatedTarget)
-              )
-                setActive(null);
-            }}
-            onKeyDown={(e) => {
-              const group = e.currentTarget;
-              if (e.key === "Escape" && expanded) {
-                e.stopPropagation();
-                setActive(null);
-                group.querySelector("button")?.focus();
-              }
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                const items = Array.from(
-                  group.querySelectorAll<HTMLAnchorElement>(".nav-options a"),
-                );
-                const index = items.findIndex(
-                  (item) => item === document.activeElement,
-                );
-                const next =
-                  e.key === "ArrowDown"
-                    ? (index + 1) % items.length
-                    : index <= 0
-                      ? items.length - 1
-                      : index - 1;
-                setActive({ href, pinned: true });
-                requestAnimationFrame(() => items[next].focus());
-              }
-            }}
-          >
-            <Link
-              href={href}
-              onClick={choose}
-              aria-current={
-                path === href
-                  ? "page"
-                  : path.startsWith(href + "/")
-                    ? "true"
-                    : undefined
-              }
-            >
-              {label}
-            </Link>
-            <button
-              type="button"
-              aria-label={label + " views"}
-              aria-expanded={expanded}
-              aria-controls={id}
-              onClick={() =>
-                setActive(
-                  expanded && active.pinned ? null : { href, pinned: true },
+      {paths.includes("/journal") && (
+        <Link
+          href="/journal"
+          onClick={choose}
+          aria-current={path.startsWith("/journal") ? "page" : undefined}
+        >
+          Journal
+        </Link>
+      )}
+      {sections
+        .filter((s) => paths.includes(s.href))
+        .map(({ label, href, links: all }) => {
+          const links = all.filter((l) => paths.includes(l.href));
+          if (!links.length)
+            return (
+              <Link key={href} href={href} onClick={choose}>
+                {label}
+              </Link>
+            );
+          const expanded = active?.href === href;
+          const id = href.slice(1) + "-views";
+          return (
+            <div
+              key={href}
+              className="nav-group"
+              onPointerEnter={(e) => {
+                if (
+                  e.pointerType === "mouse" &&
+                  matchMedia("(min-width:761px)").matches
+                ) {
+                  setActive({ href, pinned: false });
+                }
+              }}
+              onPointerLeave={(e) => {
+                if (
+                  expanded &&
+                  e.pointerType === "mouse" &&
+                  !e.currentTarget.contains(document.activeElement)
+                ) {
+                  setActive(null);
+                }
+              }}
+              onBlur={(e) => {
+                // Collapsing a mobile section on blur moves the next button before its tap completes.
+                if (
+                  !open &&
+                  expanded &&
+                  !e.currentTarget.contains(e.relatedTarget)
                 )
-              }
+                  setActive(null);
+              }}
+              onKeyDown={(e) => {
+                const group = e.currentTarget;
+                if (e.key === "Escape" && expanded) {
+                  e.stopPropagation();
+                  setActive(null);
+                  group.querySelector("button")?.focus();
+                }
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  const items = Array.from(
+                    group.querySelectorAll<HTMLAnchorElement>(".nav-options a"),
+                  );
+                  const index = items.findIndex(
+                    (item) => item === document.activeElement,
+                  );
+                  const next =
+                    e.key === "ArrowDown"
+                      ? (index + 1) % items.length
+                      : index <= 0
+                        ? items.length - 1
+                        : index - 1;
+                  setActive({ href, pinned: true });
+                  requestAnimationFrame(() => items[next].focus());
+                }
+              }}
             >
-              <ChevronDown />
-            </button>
-            <div id={id} className="nav-options" inert={!expanded}>
-              {links.map(({ label: title, href: url, hint, icon: Icon }) => (
-                <Link
-                  key={url}
-                  href={url}
-                  aria-label={title}
-                  prefetch={url === "/gallery/sky" ? false : undefined}
-                  onClick={choose}
-                  aria-current={path === url ? "page" : undefined}
-                >
-                  <Icon />
-                  <span>
-                    {title}
-                    <small>{hint}</small>
-                  </span>
-                  <ArrowUpRight />
-                </Link>
-              ))}
+              <Link
+                href={href}
+                onClick={choose}
+                aria-current={
+                  path === href
+                    ? "page"
+                    : path.startsWith(href + "/")
+                      ? "true"
+                      : undefined
+                }
+              >
+                {label}
+              </Link>
+              <button
+                type="button"
+                aria-label={label + " views"}
+                aria-expanded={expanded}
+                aria-controls={id}
+                onClick={() =>
+                  setActive(
+                    expanded && active.pinned ? null : { href, pinned: true },
+                  )
+                }
+              >
+                <ChevronDown />
+              </button>
+              <div id={id} className="nav-options" inert={!expanded}>
+                {links.map(({ label: title, href: url, hint, icon: Icon }) => (
+                  <Link
+                    key={url}
+                    href={url}
+                    aria-label={title}
+                    prefetch={url === "/gallery/sky" ? false : undefined}
+                    onClick={choose}
+                    aria-current={path === url ? "page" : undefined}
+                  >
+                    <Icon />
+                    <span>
+                      {title}
+                      <small>{hint}</small>
+                    </span>
+                    <ArrowUpRight />
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
     </nav>
   );
 }
 
-export default function Header({ demo }: { demo: boolean }) {
+export default function Header({
+  demo,
+  paths,
+}: {
+  demo: boolean;
+  paths: string[];
+}) {
   const path = usePathname();
-  if (path === "/admin") return null;
-  return <PublicHeader demo={demo} path={path} />;
+  if (path.startsWith("/admin")) return null;
+  return <PublicHeader paths={paths} demo={demo} path={path} />;
 }
-function PublicHeader({ demo, path }: { demo: boolean; path: string }) {
+function PublicHeader({
+  demo,
+  path,
+  paths,
+}: {
+  demo: boolean;
+  path: string;
+  paths: string[];
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLButtonElement>(null);
@@ -307,6 +341,7 @@ function PublicHeader({ demo, path }: { demo: boolean; path: string }) {
           Sean in the Dark
         </Link>
         <Navigation
+          paths={paths}
           key={path + open}
           path={path}
           open={open}
@@ -316,42 +351,44 @@ function PublicHeader({ demo, path }: { demo: boolean; path: string }) {
           {process.env.NODE_ENV !== "production" && demo && (
             <span className="demo">Synthetic alignment test</span>
           )}
-          <form
-            role="search"
-            className={searching ? "quick searching" : "quick"}
-            action="/gallery"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const q = input.current?.value.trim();
-              setSearching(false);
-              input.current?.blur();
-              e.currentTarget.reset();
-              router.push(
-                q ? "/gallery?q=" + encodeURIComponent(q) : "/gallery",
-              );
-            }}
-          >
-            <button
-              type="button"
-              aria-label="Open search"
-              onClick={() => {
-                setOpen(false);
-                setSearching(true);
-                input.current?.focus();
+          {paths.includes("/gallery") && (
+            <form
+              role="search"
+              className={searching ? "quick searching" : "quick"}
+              action="/gallery"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = input.current?.value.trim();
+                setSearching(false);
+                input.current?.blur();
+                e.currentTarget.reset();
+                router.push(
+                  q ? "/gallery?q=" + encodeURIComponent(q) : "/gallery",
+                );
               }}
             >
-              <Search />
-            </button>
-            <input
-              ref={input}
-              name="q"
-              aria-label="Find a photograph"
-              placeholder="Search"
-              autoComplete="off"
-              onBlur={() => setSearching(false)}
-            />
-            <kbd>/</kbd>
-          </form>
+              <button
+                type="button"
+                aria-label="Open search"
+                onClick={() => {
+                  setOpen(false);
+                  setSearching(true);
+                  input.current?.focus();
+                }}
+              >
+                <Search />
+              </button>
+              <input
+                ref={input}
+                name="q"
+                aria-label="Find a photograph"
+                placeholder="Search"
+                autoComplete="off"
+                onBlur={() => setSearching(false)}
+              />
+              <kbd>/</kbd>
+            </form>
+          )}
           <button
             ref={menu}
             className="menu"

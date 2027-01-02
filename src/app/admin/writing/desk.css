@@ -1,0 +1,86 @@
+.desk {
+  max-width: 850px;
+  padding-block: 48px 100px;
+}
+.desk h1 {
+  font-size: clamp(44px, 7vw, 82px);
+  margin: 48px 0 16px;
+}
+.desk section {
+  margin-top: 52px;
+}
+.desk .studio-line {
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+.desk-item {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  align-items: center;
+  width: 100%;
+  gap: 18px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.desk-item:hover,
+.desk button[aria-pressed="true"],
+.desk a {
+  color: var(--gold);
+}
+.desk button[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #ffcf7810;
+}
+.desk fieldset {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin: 22px 0 40px;
+}
+.desk select {
+  background: #0b101b;
+  border: 1px solid #ffffff32;
+  border-radius: 8px;
+  padding: 12px;
+}
+.desk-actions,
+.desk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 0;
+}
+.desk-actions {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #0d1015f5;
+  margin-top: 16px;
+}
+.desk-tools button {
+  border: 1px solid var(--line);
+  padding: 7px 14px;
+  border-radius: 22px;
+  font-size: 14px;
+}
+.desk-tools button:hover {
+  border-color: var(--gold);
+}
+.desk [role="status"] {
+  flex-basis: 100%;
+  color: var(--gold);
+  min-height: 26px;
+}
+@media (max-width: 540px) {
+  .desk-actions .btn {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  .desk-actions svg {
+    display: none;
+  }
+}

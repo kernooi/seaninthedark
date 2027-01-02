@@ -2,9 +2,13 @@ import { galleryState, galleryParams } from "@/lib/data/gallery";
 import { projects, demo } from "@/lib/data/projects";
 import { calibrated } from "@/lib/data/calibrated";
 import { skyCoverage } from "@/lib/astronomy/coverage";
+import { origin } from "@/features/writing/server";
 import Atlas from "../../atlas/viewer";
 import "../../atlas/atlas.css";
-export const metadata = { title: "Sky Gallery" };
+export const metadata = {
+  title: "Sky Gallery",
+  alternates: { canonical: origin() + "/gallery/sky" },
+};
 export default async function Page({
   searchParams,
 }: {

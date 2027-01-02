@@ -46,7 +46,7 @@ export async function request(
     const text = await res.text();
     if (text.includes("Stale version"))
       throw new Problem(
-        "Another tab changed or deleted this photo. Copy any edits and reload before trying again.",
+        "Another tab changed or deleted this item. Copy any edits and reload before trying again.",
         409,
       );
     if (text.includes("Slug in use"))

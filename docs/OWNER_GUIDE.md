@@ -1,5 +1,34 @@
 # Photo Studio
 
+## Manage your website
+
+Sign in at `/admin` and choose **Writing & equipment**. On a phone, open the Studio menu first. Use **Photo Studio** to return to the photo library. Save any changes before leaving the editor.
+
+### Write a story or tutorial
+
+1. Choose **Write an article**. Enter a title and choose the article type. Tutorials appear in both Journal and Guides. Journal appears after you publish your first article.
+2. Review the short address under the title. The site keeps previous published addresses working if you rename an article.
+3. Add a short introduction for the Journal listing and search preview. Write the full story below. Select words and press **Bold**, **Heading** or **Link** to format them. Use a full https address for a website.
+4. Under **Linked photographs**, select the published photos in the order you want them to appear. The first becomes the cover. Click a selection again to remove it. Select a published rig if it relates to the story.
+5. Use **Preview**, then **Edit** to return. **Save draft** keeps your changes private. **Publish** puts the current text online. If another tab has saved changes, copy your text before refreshing. **Take offline** removes the public article and keeps your saved draft.
+
+### Change website pages
+
+Open an entry under **Website pages**. The existing About, My Journey, My Rig and guide pages start with the original text. Publishing replaces the original page. **Restore original page** brings back the built-in version and keeps your edited draft.
+
+Contact, Credits and Privacy stay hidden until published. For contact, select words such as “Email me”, press **Link** and enter `mailto:` followed by the address you want visitors to see. Only include details you are comfortable making public. Check credits for your photographs and sky survey sources. Describe how you handle visitor information before publishing Privacy.
+
+### Add or retire a setup
+
+Choose **Add a rig**. Give it a short name and list one component per line. Add the start date if known, notes and related photographs. Publish it to show it under **About → My Rig**. The equipment shortcut at `/equipment` leads there too.
+
+Reopen Photo Studio, edit a photo and open **Camera settings**. In a session, select a saved setup in the Rig field. It keeps a text copy. When your setup changes, add the new one and set **Retired on** for the previous rig. Publish both changes. The old setup stays on My Rig and previous sessions keep their original names and components.
+
+### Keep a private backup
+
+Use **Download records** under Writing & equipment after saving. Store the JSON file privately. It includes drafts, private notes, photo revisions and sky placement records. Keep separate copies of original images, stage images and alignment files. The download excludes image files and account credentials. There is no automatic reimport button. For full disaster recovery, keep a database backup and matching copy of the private Studio storage bucket, then verify restoration in a separate project before replacing anything live.
+
+
 ## Feature a photo on the homepage
 
 Under Photo details, open More details and set Display order. The first six published photos appear on the homepage. Lower numbers come first. The original collection has a rank of 50, so use 1 to 49 to feature a new upload ahead of it. Save and publish the change.

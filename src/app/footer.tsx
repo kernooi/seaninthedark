@@ -4,8 +4,14 @@ import { ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export default function Footer({ year }: { year: number }) {
-  if (usePathname() === "/admin") return null;
+export default function Footer({
+  year,
+  links,
+}: {
+  year: number;
+  links: [string, string][];
+}) {
+  if (usePathname().startsWith("/admin")) return null;
   return (
     <footer className="wrap site-footer">
       <div className="footer-rule" aria-hidden="true">
@@ -13,12 +19,15 @@ export default function Footer({ year }: { year: number }) {
       </div>
       <small>© {year} Sean in the Dark</small>
       <nav aria-label="Footer">
-        <Link href="/gallery">Gallery</Link>
-        <Link href="/gallery/sky" prefetch={false}>
-          Sky Gallery
-        </Link>
-        <Link href="/guides">Guides</Link>
-        <Link href="/about">About</Link>
+        {links.map(([label, path]) => (
+          <Link
+            key={path}
+            href={path}
+            prefetch={path === "/gallery/sky" ? false : undefined}
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
       <button
         type="button"

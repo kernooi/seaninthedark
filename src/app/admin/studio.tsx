@@ -56,7 +56,7 @@ function Login() {
         <h1>
           Welcome <em>back</em>
         </h1>
-        <p>Sign in to manage your photographs.</p>
+        <p>Sign in to manage your photographs and writing.</p>
         <label>
           Email
           <input type="email" autoComplete="username" name="email" required />
@@ -166,6 +166,7 @@ function DeletePhoto({
   );
 }
 function Editor({
+  rigs,
   state,
   entry,
   fresh,
@@ -175,6 +176,7 @@ function Editor({
   busy,
   setBusy,
 }: {
+  rigs: string[];
   state: Snapshot;
   entry?: Entry;
   fresh: boolean;
@@ -786,6 +788,12 @@ function Editor({
                   </label>
                   <label>
                     Rig
+                    {!!rigs.length && (
+                      <small>
+                        Pick a saved setup or type your own. This session keeps
+                        its own copy.
+                      </small>
+                    )}
                     <input
                       list="rigs"
                       value={s.rig}
@@ -861,7 +869,12 @@ function Editor({
               </div>
             ))}
             <datalist id="rigs">
-              <option value="Canon EOS R6 · 70–200mm f/2.8 · Star Adventurer 2i" />
+              {rigs.map((rig) => (
+                <option key={rig} value={rig} />
+              ))}
+              {!rigs.length && (
+                <option value="Canon EOS R6 · 70–200mm f/2.8 · Star Adventurer 2i" />
+              )}
             </datalist>
             <button
               className="btn"
@@ -1204,9 +1217,11 @@ function toSlug(s: string) {
     .replace(/^-|-$/g, "");
 }
 export default function Studio({
+  rigs,
   initial,
   originals,
 }: {
+  rigs: string[];
   initial: Snapshot | null;
   originals: Original[];
 }) {
@@ -1324,6 +1339,7 @@ export default function Studio({
           )}
 
           <Editor
+            rigs={rigs}
             busy={busy}
             setBusy={setBusy}
             key={id + "-" + entry?.version}

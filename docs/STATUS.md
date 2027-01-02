@@ -1,3 +1,14 @@
+# M4 · Writing and equipment · 2 January 2027
+
+Studio supports published and draft articles, tutorials, editable pages, dated rigs, photo links and private record downloads. The hosted migration is applied. The [owner guide](OWNER_GUIDE.md) covers the new controls. Optional sections have no sample publications.
+
+- A09 and A14 are covered by the rolled-back hosted test in `tests/integration/writing.sql`. It exercises photo ordering and withdrawal, reserved addresses, stale writes, unpublished revisions, two linked photographs and retiring a rig without changing existing capture records.
+- A10–A12 are covered by unit tests for exposure totals, unknown counts, file validation, orientation, metadata removal and safe links. The production browser rehearsal also checks blocked image and script links.
+- A13 has browser coverage for mobile widths and navigation. Manual screen reader and physical device review remain open.
+- A15 uses an empty database response in a production build. The public home has no sample photos or empty menu sections, private export requires sign-in, and absent pages return 404.
+- After building, run `node scripts/check-writing.mjs` and `node scripts/check-writing.mjs --empty` with NODE_ENV set to production. Both use simulated database responses. No test stories are published to the owner's site.
+- Set SITE_URL to the approved public origin before launch. The fallback uses the production Vercel domain when available, then localhost. Search indexing stays disabled until the release review. Account recovery, database and storage restoration, approved contact information and rights disclosures still need release review.
+
 # M3 · Public portfolio · 2 January 2027
 
 The portfolio now links filtered results, project stories, related photos and shareable sky positions. Full view supports wheel and pinch zoom, dragging, keyboard controls and focus return. The [owner guide](OWNER_GUIDE.md) covers homepage order and optional processing comparisons. Hosted Supabase has the processing stages migration. No earlier frames were supplied for the existing photos.

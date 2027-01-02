@@ -191,6 +191,10 @@ export function Workspace({
               {counts[label] !== undefined && <span>{counts[label]}</span>}
             </button>
           ))}
+          <a href="/admin/writing">
+            <FilePenLine />
+            Writing &amp; equipment
+          </a>
           <a href="/" target="_blank" rel="noreferrer">
             <ArrowUpRight />
             View website

@@ -1,10 +1,17 @@
+import { Editable, pageMeta } from "@/features/writing/public";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-export const metadata = { title: "About" };
-
-export default function About() {
+export const generateMetadata = () => pageMeta("about");
+export default function Page() {
+  return (
+    <Editable id="about">
+      <Original />
+    </Editable>
+  );
+}
+function Original() {
   return (
     <section className="wrap about detailGrid">
       <div className="about-copy">
